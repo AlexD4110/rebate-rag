@@ -1,8 +1,11 @@
+from pathlib import Path
+
 import pytest
 
 from rebate_rag.generate.answerer import Answerer
 from rebate_rag.generate.citations import CitationError, check_citations
 from rebate_rag.generate.llm import ModelAnswer
+from rebate_rag.ingest.manifest import load_manifest
 from rebate_rag.retrieve.retriever import RetrievedChunk
 from rebate_rag.router import asks_about_own_eligibility
 from tests.integration.fakes import FakeLLM
@@ -89,3 +92,15 @@ def test_reserved_sources_add_a_notice_whatever_the_model_says() -> None:
     output = ModelAnswer(answer="Yes, apply now [1][2].", citations=[1, 2], answerable=True)
     _, answer = ask(output, [reserved, reserved])
     assert answer.notices == ["Doc: funds fully reserved as of February 24, 2026."]
+
+
+def test_only_single_program_pages_are_labeled_unavailable() -> None:
+    """A status warns about everything on its page, so it must hold for the whole page."""
+    rows = load_manifest(Path(__file__).parents[2] / "data/sources.yaml")
+    unavailable = {r.doc_id for r in rows if r.program_status in ("fully_reserved", "closed")}
+    assert unavailable == {
+        "bayren-home-plus-measures",
+        "bayren-home-sunset",
+        "techclean-heehra-north-south-reserved",
+        "techclean-heehra-rebates",
+    }

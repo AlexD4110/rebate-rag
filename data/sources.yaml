@@ -180,8 +180,7 @@
   - statewide
   program_ids:
   - heehra-single-family
-  program_status: fully_reserved
-  status_as_of: '2026-02-24'
+  # No status: the page covers several programs, and only some are reserved.
   phase: v1
 - doc_id: techclean-heehra-north-south-reserved
   url: https://techcleanca.com/about/news/heehra-rebates-for-single-family-homes-in-central-and-southern-regions-fully-reserved-as-of-january-7-2026/
@@ -219,8 +218,7 @@
   - statewide
   program_ids:
   - heehra-single-family
-  program_status: fully_reserved
-  status_as_of: '2026-08-31'
+  # No status: the page covers several programs, and only some are reserved.
   phase: v1
 - doc_id: cec-equitable-decarbonization
   url: https://www.energy.ca.gov/programs-and-topics/programs/equitable-building-decarbonization-program
