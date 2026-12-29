@@ -129,3 +129,66 @@ class OllamaClient:
             input_tokens=reply.get("prompt_eval_count", 0),
             output_tokens=reply.get("eval_count", 0),
         )
+
+
+class GroqClient:
+    """An open model hosted by Groq, over its OpenAI-style HTTP API."""
+
+    def __init__(
+        self,
+        model: str,
+        url: str,
+        effort: str,
+        max_tokens: int,
+        api_key: str | None,
+        timeout: float,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self._model, self._url = model, url.rstrip("/")
+        # Groq's reasoning levels for gpt-oss stop at "high".
+        self._effort = "high" if effort in ("xhigh", "max") else effort
+        self._max_tokens, self._api_key = max_tokens, api_key
+        self._timeout, self._transport = timeout, transport
+
+    def generate(self, system: str, user: str) -> LLMResult:
+        if not self._api_key:
+            raise LLMError("GROQ_API_KEY is not set")
+        # Strict mode only accepts objects that allow no other properties.
+        schema = ModelAnswer.model_json_schema() | {"additionalProperties": False}
+        body = {
+            "model": self._model,
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "answer", "strict": True, "schema": schema},
+            },
+            "reasoning_effort": self._effort,
+            "include_reasoning": False,
+            "max_completion_tokens": self._max_tokens,
+            "temperature": 0,
+        }
+        headers = {"Authorization": f"Bearer {self._api_key}"}
+        try:
+            with httpx.Client(timeout=self._timeout, transport=self._transport) as client:
+                response = client.post(f"{self._url}/chat/completions", json=body, headers=headers)
+            response.raise_for_status()
+            reply = response.json()
+            choice = reply["choices"][0]
+            if choice["finish_reason"] != "stop":
+                raise LLMError(f"no usable answer: finish_reason {choice['finish_reason']}")
+            output = ModelAnswer.model_validate_json(choice["message"]["content"])
+        except httpx.HTTPStatusError as error:
+            detail = error.response.text[:200]
+            raise LLMError(f"Groq error {error.response.status_code}: {detail}") from error
+        except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as error:
+            raise LLMError(f"{type(error).__name__}: {error}") from error
+        usage = reply.get("usage", {})
+        return LLMResult(
+            output=output,
+            model=reply.get("model", self._model),
+            input_tokens=usage.get("prompt_tokens", 0),
+            output_tokens=usage.get("completion_tokens", 0),
+        )

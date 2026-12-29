@@ -24,7 +24,9 @@ async function api(path, body) {
     ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
     : {};
   const response = await fetch(path, options);
-  if (!response.ok) throw new Error(`${path} returned ${response.status}`);
+  if (!response.ok) {
+    throw Object.assign(new Error(`${path} returned ${response.status}`), { status: response.status });
+  }
   return response.json();
 }
 
@@ -132,7 +134,12 @@ async function ask(question) {
     if (Number(page.dataset.state) === STATE.ASK_FORM) show(STATE.ASK_ANSWER, $("#asked"));
   } catch (error) {
     console.error(error);
-    $("#ask-form .form-error").hidden = false;
+    const failed = $("#ask-form .form-error");
+    failed.dataset.usual ??= failed.textContent;
+    failed.textContent = error.status === 429
+      ? "This demo has reached its question limit for now. Please try again later."
+      : failed.dataset.usual;
+    failed.hidden = false;
   } finally {
     button.disabled = false;
     button.textContent = "Get an answer";

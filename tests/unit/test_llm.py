@@ -7,7 +7,7 @@ import httpx
 import httpx2
 import pytest
 
-from rebate_rag.generate.llm import ClaudeClient, LLMError, OllamaClient
+from rebate_rag.generate.llm import ClaudeClient, GroqClient, LLMError, OllamaClient
 
 
 def client(seen: list[dict[str, Any]], stop_reason: str = "end_turn") -> ClaudeClient:
@@ -87,3 +87,54 @@ def test_ollama_request_and_parsed_reply() -> None:
 def test_ollama_bad_replies_are_errors(transport: httpx.MockTransport) -> None:
     with pytest.raises(LLMError):
         ollama(transport).generate("rules", "question")
+
+
+def groq(handler: httpx.MockTransport, key: str | None = "test-key") -> GroqClient:
+    url = "https://groq.test/v1"
+    return GroqClient("oss", url, "max", 100, key, 1, transport=handler)
+
+
+def groq_reply(content: str, finish: str = "stop") -> dict[str, Any]:
+    return {
+        "choices": [{"message": {"content": content}, "finish_reason": finish}],
+        "usage": {"prompt_tokens": 7, "completion_tokens": 3},
+    }
+
+
+def test_groq_request_and_parsed_reply() -> None:
+    seen: list[httpx.Request] = []
+    content = json.dumps({"answer": "Yes [1].", "citations": [1], "answerable": True})
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=groq_reply(content))
+
+    result = groq(httpx.MockTransport(handle)).generate("rules", "question")
+    assert (result.output.citations, result.input_tokens, result.output_tokens) == ([1], 7, 3)
+    [request] = seen
+    body = json.loads(request.content)
+    assert str(request.url) == "https://groq.test/v1/chat/completions"
+    assert request.headers["authorization"] == "Bearer test-key"
+    schema = body["response_format"]["json_schema"]
+    assert schema["strict"] and schema["schema"]["additionalProperties"] is False
+    assert schema["schema"]["required"] == ["answer", "citations", "answerable"]
+    assert (body["reasoning_effort"], body["include_reasoning"]) == ("high", False)
+
+
+@pytest.mark.parametrize(
+    "response",
+    [
+        httpx.Response(429, text="rate limit reached"),
+        httpx.Response(200, json=groq_reply("{}", finish="length")),
+        httpx.Response(200, json=groq_reply("not json")),
+        httpx.Response(200, json={"choices": []}),
+    ],
+)
+def test_groq_bad_replies_are_errors(response: httpx.Response) -> None:
+    with pytest.raises(LLMError):
+        groq(httpx.MockTransport(lambda request: response)).generate("rules", "question")
+
+
+def test_groq_without_a_key_sends_nothing() -> None:
+    with pytest.raises(LLMError, match="GROQ_API_KEY"):
+        groq(httpx.MockTransport(lambda request: pytest.fail("sent")), key=None).generate("a", "b")

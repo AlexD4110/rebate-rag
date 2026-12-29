@@ -20,6 +20,14 @@ class _Json(logging.Formatter):
         return json.dumps(event, default=str)
 
 
+class _Terminal(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        # A hosted server only keeps this stream, so the reason for a failure has to be in it.
+        line = super().format(record)
+        error = getattr(record, "error", None)
+        return f"{line}: {error}" if error else line
+
+
 def configure_logging(path: Path) -> None:
     logger = logging.getLogger("rebate_rag")
     if logger.handlers:
@@ -27,7 +35,7 @@ def configure_logging(path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     terminal = logging.StreamHandler()
     terminal.setLevel(logging.WARNING)
-    terminal.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+    terminal.setFormatter(_Terminal("%(levelname)s %(name)s: %(message)s"))
     file = logging.FileHandler(path, encoding="utf-8")
     file.setFormatter(_Json())
     logger.setLevel(logging.INFO)

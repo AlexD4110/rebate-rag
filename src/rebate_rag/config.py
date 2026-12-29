@@ -8,7 +8,7 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, PositiveInt, SecretStr, model_validator
 from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
-SECRET_FIELDS = {"anthropic_api_key"}
+SECRET_FIELDS = {"anthropic_api_key", "groq_api_key"}
 
 
 class ConfigError(Exception):
@@ -62,15 +62,26 @@ class Models(_Section):
     embedding: str
     query_instruction: str
     reranker: str
-    llm_provider: Literal["ollama", "claude"]
+    llm_provider: Literal["ollama", "claude", "groq"]
     ollama_model: str
     ollama_url: str
     ollama_context_tokens: PositiveInt
     ollama_max_tokens: PositiveInt
     ollama_timeout_seconds: PositiveInt
+    groq_model: str
+    groq_url: str
+    groq_max_tokens: PositiveInt
+    groq_timeout_seconds: PositiveInt
     llm: str
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"]
     llm_max_tokens: PositiveInt
+
+
+class Web(_Section):
+    """Limits that keep a public page from using up the model's quota."""
+
+    questions_per_minute_per_visitor: PositiveInt
+    questions_per_day: PositiveInt
 
 
 class IncomeBand(_Section):
@@ -104,7 +115,9 @@ class Settings(BaseSettings):
     models: Models
     finder: Finder
     ingest: Ingest
+    web: Web
     anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
+    groq_api_key: SecretStr | None = Field(default=None, validation_alias="GROQ_API_KEY")
 
     @classmethod
     def settings_customise_sources(

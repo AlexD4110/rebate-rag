@@ -10,7 +10,7 @@ from pydantic import Field, StringConstraints
 
 from rebate_rag.config import IncomeBand, Settings, load_settings
 from rebate_rag.generate.answerer import Answer, Answerer
-from rebate_rag.generate.llm import ClaudeClient, LLMClient, OllamaClient
+from rebate_rag.generate.llm import ClaudeClient, GroqClient, LLMClient, OllamaClient
 from rebate_rag.generate.prompts import load_prompt
 from rebate_rag.index.catalog import Catalog, IngestRun
 from rebate_rag.index.embedder import Embedder, SentenceTransformerEmbedder
@@ -18,6 +18,7 @@ from rebate_rag.index.vectors import ChromaStore, VectorStore
 from rebate_rag.ingest.fetch import HttpFetcher
 from rebate_rag.ingest.manifest import load_manifest
 from rebate_rag.ingest.pipeline import Pipeline
+from rebate_rag.limits import QuestionLimiter
 from rebate_rag.logs import configure_logging
 from rebate_rag.models import (
     Household,
@@ -102,6 +103,16 @@ def build_llm(settings: Settings) -> LLMClient:
             models.ollama_max_tokens,
             models.ollama_timeout_seconds,
         )
+    if models.llm_provider == "groq":
+        groq_key = settings.groq_api_key
+        return GroqClient(
+            models.groq_model,
+            models.groq_url,
+            models.llm_effort,
+            models.groq_max_tokens,
+            groq_key.get_secret_value() if groq_key else None,
+            models.groq_timeout_seconds,
+        )
     key = settings.anthropic_api_key
     return ClaudeClient(
         models.llm,
@@ -128,6 +139,10 @@ class Service:
         self._data = load_programs(
             root / settings.paths.programs, {row.doc_id for row in self._sources}
         )
+
+    def question_limits(self) -> QuestionLimiter:
+        web = self._settings.web
+        return QuestionLimiter(web.questions_per_minute_per_visitor, web.questions_per_day)
 
     def meta(self) -> Meta:
         finished = self._catalog.last_refreshed() if self._catalog_path.exists() else None

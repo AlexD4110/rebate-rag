@@ -1,0 +1,16 @@
+# Replaces .gitignore for uploads, so that the built index is sent. Keys and downloads stay home.
+.git
+.env
+.env.*
+.venv
+data/raw/
+data/index/*.log
+eval/
+tests/
+docs/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+.DS_Store

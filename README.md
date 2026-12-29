@@ -43,6 +43,8 @@ uv run rebate-rag eval --note "what changed"   # scores retrieval; needs no API 
 uv run pytest
 ```
 
+For a hosted deployment with answers from Groq, see [deploying to Cloud Run](docs/DEPLOY.md).
+
 To use Claude instead, set `llm_provider: claude` in [config/default.yaml](config/default.yaml)
 and sign in with `ant auth login`, or set `ANTHROPIC_API_KEY` in `.env`
 (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
@@ -91,7 +93,7 @@ structure-aware chunking 78%, **keyword plus vector 85%**, both together 74%, ad
   claims ([decision](docs/adr/0009-status-claims-need-supporting-text.md)).
 - Bay Area ZIP matching is approximate, and most "Open" statuses are inferred from an apply link.
 - PyMuPDF, used to read PDFs, is AGPL licensed ([third-party licenses](THIRD_PARTY.md)).
-- There is no hosted demo or Dockerfile.
+- There is no hosted demo yet ([deploy steps](docs/DEPLOY.md)).
 
 See [the spec](docs/SPEC.md), [the design](docs/DESIGN.md) and [the decision records](docs/adr/).
 

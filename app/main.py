@@ -3,7 +3,7 @@
 import logging
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -33,7 +33,14 @@ class UtilityResponse(Record):
     utility: Utility | None
 
 
+def visitor(request: Request) -> str:
+    # Cloud Run's front end appends the caller's address, so only the last entry is trustworthy.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    return forwarded.split(",")[-1].strip() or (request.client.host if request.client else "")
+
+
 def create_app(service: Service) -> FastAPI:
+    limiter = service.question_limits()
     app = FastAPI(title="Rebate RAG")
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -58,9 +65,11 @@ def create_app(service: Service) -> FastAPI:
             raise HTTPException(status_code=422, detail="unknown income band") from error
 
     @app.post("/api/ask")
-    def ask(request: AskRequest) -> Answer:
+    def ask(question: AskRequest, request: Request) -> Answer:
+        if not limiter.allow(visitor(request)):
+            raise HTTPException(status_code=429, detail="question limit reached")
         try:
-            return service.ask(request)
+            return service.ask(question)
         except (IndexNotBuiltError, LLMError) as error:
             # Details go to the log; the visitor gets the friendly message.
             log.error("ask_failed", extra={"error": str(error)})
