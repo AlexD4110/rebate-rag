@@ -42,16 +42,28 @@ class Pipeline:
         self._chunk_size, self._overlap = chunk_size, overlap
         self._config_hash = config_hash
 
-    def run(self, rows: list[SourceRow], force: bool = False, dry_run: bool = False) -> IngestRun:
+    def run(
+        self, rows: list[SourceRow], force: bool = False, dry_run: bool = False, full: bool = True
+    ) -> IngestRun:
+        """Index `rows`. A full run also retires documents that are no longer among them."""
         started = datetime.now(UTC)
         counts = dict.fromkeys(
-            ("fetched", "unchanged", "changed", "failed", "chunks_added", "chunks_removed"), 0
+            (
+                "fetched",
+                "unchanged",
+                "changed",
+                "failed",
+                "chunks_added",
+                "chunks_removed",
+                "retired",
+            ),
+            0,
         )
         errors: list[str] = []
         others = self._catalog.other_embedding_models(
             self._embedder.model_name, excluding={row.doc_id for row in rows}
         )
-        if others:
+        if others and not full:  # a full run retires whatever it does not rebuild
             raise ValueError(
                 f"the index also uses {sorted(others)}; run a full ingest to change models"
             )
@@ -64,6 +76,11 @@ class Pipeline:
                     log.exception("ingest_crashed", extra={"doc_id": row.doc_id})
                 counts["failed"] += 1
                 errors.append(f"{row.doc_id}: {error}")
+        if full:
+            self._retire({row.doc_id for row in rows}, counts, dry_run)
+        if not dry_run:
+            # Vectors the catalog does not list are left from an interrupted run.
+            self._store.delete(sorted(self._store.ids() - self._catalog.all_chunk_ids()))
         run = IngestRun.model_validate(
             counts
             | {
@@ -71,11 +88,24 @@ class Pipeline:
                 "finished_at": datetime.now(UTC),
                 "config_hash": self._config_hash,
                 "errors": errors,
+                "full": full,
             }
         )
         if not dry_run:
             self._catalog.record_run(run)
         return run
+
+    def _retire(self, listed: set[str], counts: dict[str, int], dry_run: bool) -> None:
+        # An empty list is more likely a mistake than a wish to erase everything.
+        if not listed:
+            return
+        for doc_id in sorted(self._catalog.current_doc_ids() - listed):
+            old_ids = self._catalog.chunk_ids(doc_id)
+            counts["retired"] += 1
+            counts["chunks_removed"] += len(old_ids)
+            if not dry_run:
+                self._catalog.retire(doc_id)
+                self._store.delete(old_ids)
 
     def _fingerprint(self, row: SourceRow) -> str:
         """Everything besides the file's bytes that changes what gets indexed."""
@@ -121,7 +151,11 @@ class Pipeline:
         if dry_run:
             return
         self._save_raw(row.doc_id, content_hash, result.content)
-        version = 1 if old is None else old.version + (old.text_hash != text_hash)
+        version = (
+            self._catalog.last_version(row.doc_id) + 1
+            if old is None
+            else old.version + (old.text_hash != text_hash)
+        )
         document = DocumentVersion(
             doc_id=row.doc_id,
             version=version,
@@ -141,8 +175,12 @@ class Pipeline:
             etag=result.etag,
             last_modified=result.last_modified,
         )
+        # Ids differ whenever the content or setup does, so writing new vectors never
+        # overwrites the ones still answering.
+        build = _sha256("\f".join([fingerprint, *(p.text for p in pieces)]).encode())[:8]
         chunks = [
-            self._chunk_record(document, ordinal, piece) for ordinal, piece in enumerate(pieces)
+            self._chunk_record(document, build, ordinal, piece)
+            for ordinal, piece in enumerate(pieces)
         ]
         vectors = self._embed(row.title, chunks)
         # New vectors first: they are invisible until the catalog lists them, so a failure
@@ -177,9 +215,11 @@ class Pipeline:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
 
-    def _chunk_record(self, document: DocumentVersion, ordinal: int, piece: TextChunk) -> Chunk:
+    def _chunk_record(
+        self, document: DocumentVersion, build: str, ordinal: int, piece: TextChunk
+    ) -> Chunk:
         return Chunk(
-            chunk_id=f"{document.doc_id}@{document.content_hash[:8]}#{ordinal}",
+            chunk_id=f"{document.doc_id}@{build}#{ordinal}",
             doc_id=document.doc_id,
             version=document.version,
             embedding_model=self._embedder.model_name,

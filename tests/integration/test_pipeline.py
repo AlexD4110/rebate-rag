@@ -212,3 +212,58 @@ def test_status_evidence_is_added_when_retrieval_missed_it(world: World) -> None
     assert [c.stage for c in added[len(without) :]] == ["status"]
     assert "This program is closed." in added[-1].text
     assert retriever.with_status_evidence(added) == added
+
+
+def found(world: World, question: str = "heat pump rebates loans") -> set[str]:
+    retriever = Retriever(world.embedder, world.store, world.catalog, top_k=9, mode="hybrid")
+    return {chunk.chunk_id for chunk in retriever.retrieve(question, "PGE")}
+
+
+def test_a_failed_swap_leaves_the_old_version_answering(
+    world: World, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    world.pipeline.run(ROWS)
+    before, vectors = found(world), world.store.ids()
+
+    def fail(*args: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(world.catalog, "replace", fail)
+    # Same bytes, new metadata: the case where reusing ids would overwrite live vectors.
+    changed = [ROWS[0].model_copy(update={"status_as_of": date(2026, 3, 1)}), *ROWS[1:]]
+    run = world.pipeline.run(changed)
+    assert run.failed == 1
+    assert found(world) == before
+    assert world.store.ids() == vectors  # the half-written vectors were cleared
+
+
+def test_a_document_dropped_from_the_manifest_is_retired(world: World) -> None:
+    world.pipeline.run(ROWS)
+    without_loans = [row for row in ROWS if row.doc_id != "loans"]
+    assert world.pipeline.run(without_loans, full=False).retired == 0
+    preview = world.pipeline.run(without_loans, dry_run=True)
+    assert preview.retired == 1 and "loans" in world.catalog.current_doc_ids()
+    run = world.pipeline.run(without_loans)
+    assert (run.retired, run.unchanged) == (1, 2)
+    assert world.catalog.current("loans") is None
+    assert not any(chunk_id.startswith("loans@") for chunk_id in world.store.ids() | found(world))
+    assert world.pipeline.run(ROWS).changed == 1  # and it can come back
+    assert world.catalog.current("loans").version == 2  # type: ignore[union-attr]
+
+
+def test_marking_a_document_superseded_hides_it_without_embedding_again(world: World) -> None:
+    world.pipeline.run(ROWS)
+    embedded = len(world.embedder.embedded)
+    newer = ROWS[1].model_copy(update={"superseded_by": "heat-pumps"})
+    run = world.pipeline.run([ROWS[0], newer, ROWS[2]])
+    assert (run.changed, run.unchanged) == (1, 2)
+    assert not any(chunk_id.startswith("loans@") for chunk_id in found(world))
+    assert len(world.embedder.embedded) == embedded
+
+
+def test_only_a_full_run_that_read_something_counts_as_a_refresh(world: World) -> None:
+    first = world.pipeline.run(ROWS)
+    world.pipeline.run(ROWS[:1], full=False)
+    world.fetcher.pages.clear()
+    assert world.pipeline.run(ROWS).failed == 3
+    assert world.catalog.last_refreshed() == first.finished_at

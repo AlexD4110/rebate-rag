@@ -22,6 +22,8 @@ class VectorStore(Protocol):
 
     def delete(self, chunk_ids: list[str]) -> None: ...
 
+    def ids(self) -> set[str]: ...
+
     def query(
         self, vector: list[float], k: int, utilities: list[str], audience: str
     ) -> list[tuple[str, float]]:

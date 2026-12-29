@@ -130,7 +130,7 @@ class Service:
         )
 
     def meta(self) -> Meta:
-        finished = self._catalog.last_finished() if self._catalog_path.exists() else None
+        finished = self._catalog.last_refreshed() if self._catalog_path.exists() else None
         return Meta(
             # Before the first ingest, "refreshed" is when the program facts were verified.
             last_refreshed=finished.astimezone().date() if finished else self._data.verified_on,
@@ -198,7 +198,7 @@ class Service:
             config_hash=settings.config_hash(),
             strategy=settings.chunking.strategy,
         )
-        return pipeline.run(rows, force=force, dry_run=dry_run)
+        return pipeline.run(rows, force=force, dry_run=dry_run, full=doc_id is None)
 
     def retrieve(self, question: str, utility: Utility = "PGE") -> list[RetrievedChunk]:
         if not (self._catalog_path.exists() and self._catalog.last_finished()):

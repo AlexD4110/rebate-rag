@@ -50,7 +50,15 @@ def ingest(
     except (UnknownDocumentError, ValueError) as error:
         typer.echo(f"Cannot ingest: {error}", err=True)
         raise typer.Exit(2) from error
-    for name in ("fetched", "unchanged", "changed", "failed", "chunks_added", "chunks_removed"):
+    for name in (
+        "fetched",
+        "unchanged",
+        "changed",
+        "failed",
+        "chunks_added",
+        "chunks_removed",
+        "retired",
+    ):
         typer.echo(f"{name.replace('_', ' '):<16}{getattr(run, name):>6}")
     for problem in run.errors:
         typer.echo(problem, err=True)

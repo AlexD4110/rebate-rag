@@ -82,6 +82,8 @@ class IngestRun(Record):
     failed: int = 0
     chunks_added: int = 0
     chunks_removed: int = 0
+    retired: int = 0  # documents dropped because the manifest no longer lists them
+    full: bool = True  # covered the whole manifest, not one document
     errors: list[str] = Field(default_factory=list)
 
 
@@ -151,6 +153,27 @@ class Catalog:
         with self._connect() as db:
             rows = db.execute(query, (match, audience, *utilities, k))
             return [(row[0], row[1]) for row in rows]
+
+    def last_version(self, doc_id: str) -> int:
+        with self._connect() as db:
+            row = db.execute("SELECT max(version) FROM documents WHERE doc_id = ?", (doc_id,))
+            return row.fetchone()[0] or 0
+
+    def current_doc_ids(self) -> set[str]:
+        with self._connect() as db:
+            rows = db.execute("SELECT doc_id FROM documents WHERE is_current = 1")
+            return {row[0] for row in rows}
+
+    def all_chunk_ids(self) -> set[str]:
+        with self._connect() as db:
+            return {row[0] for row in db.execute("SELECT chunk_id FROM chunks")}
+
+    def retire(self, doc_id: str) -> None:
+        """Take a document out of the corpus. Its version history stays."""
+        with self._connect() as db:
+            db.execute("UPDATE documents SET is_current = 0 WHERE doc_id = ?", (doc_id,))
+            db.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
+            db.execute("DELETE FROM chunks_fts WHERE doc_id = ?", (doc_id,))
 
     def document_chunk_ids(self, doc_id: str) -> list[str]:
         """A document's chunk ids in reading order."""
@@ -226,6 +249,13 @@ class Catalog:
                 "INSERT INTO runs (finished_at, data) VALUES (?, ?)",
                 (run.finished_at.isoformat(), run.model_dump_json()),
             )
+
+    def last_refreshed(self) -> datetime | None:
+        """When the whole corpus was last checked and at least one document could be read."""
+        with self._connect() as db:
+            rows = db.execute("SELECT data FROM runs ORDER BY finished_at DESC").fetchall()
+        runs = (IngestRun.model_validate_json(row[0]) for row in rows)
+        return next((r.finished_at for r in runs if r.full and r.changed + r.unchanged), None)
 
     def last_finished(self) -> datetime | None:
         with self._connect() as db:

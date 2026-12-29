@@ -8,7 +8,8 @@ This is not an official PG&E tool.
 
 ## Status
 
-M4 complete (better retrieval). The page lists programs with their status and date, from
+M5 complete (fresh ingestion). Rerunning `ingest` redoes nothing for unchanged pages, and a
+document removed from the manifest leaves the index ([decision](docs/adr/0010-fresh-ingestion.md)). The page lists programs with their status and date, from
 [data/programs/programs.json](data/programs/programs.json), checked against official pages on
 December 29, 2026. Questions are answered from the documents in
 [data/sources.yaml](data/sources.yaml) using fixed-size chunks and vector search, with citations.
