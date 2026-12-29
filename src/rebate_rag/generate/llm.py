@@ -131,6 +131,15 @@ class OllamaClient:
         )
 
 
+# gpt-oss on Groq can stop after its reasoning, and the request fails, unless JSON is asked for.
+_JSON_ONLY = (
+    "\nReply with one JSON object with the keys answer, citations and answerable, and nothing else."
+    "\nInside the answer string, keep the source numbers in square brackets after each sentence,"
+    ' for example {"answer": "The discount is 20% on gas bills [2].", "citations": [2],'
+    ' "answerable": true}.'
+)
+
+
 class GroqClient:
     """An open model hosted by Groq, over its OpenAI-style HTTP API."""
 
@@ -158,7 +167,7 @@ class GroqClient:
         body = {
             "model": self._model,
             "messages": [
-                {"role": "system", "content": system},
+                {"role": "system", "content": system + _JSON_ONLY},
                 {"role": "user", "content": user},
             ],
             "response_format": {

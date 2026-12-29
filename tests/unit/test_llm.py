@@ -114,6 +114,8 @@ def test_groq_request_and_parsed_reply() -> None:
     [request] = seen
     body = json.loads(request.content)
     assert str(request.url) == "https://groq.test/v1/chat/completions"
+    assert body["messages"][0]["content"].startswith("rules")
+    assert "JSON object" in body["messages"][0]["content"]
     assert request.headers["authorization"] == "Bearer test-key"
     schema = body["response_format"]["json_schema"]
     assert schema["strict"] and schema["schema"]["additionalProperties"] is False
