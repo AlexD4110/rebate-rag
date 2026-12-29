@@ -1,0 +1,6 @@
+# Changes one thing from the baseline: keyword search is fused with vector search.
+extends: ../default.yaml
+chunking:
+  strategy: fixed
+retrieval:
+  mode: hybrid

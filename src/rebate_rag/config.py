@@ -38,6 +38,7 @@ class Ingest(_Section):
 
 
 class Chunking(_Section):
+    strategy: Literal["fixed", "structured"]
     size_tokens: PositiveInt
     overlap_tokens: int = Field(ge=0)
 
@@ -49,6 +50,8 @@ class Chunking(_Section):
 
 
 class Retrieval(_Section):
+    mode: Literal["vector", "hybrid"]
+    rrf_k: PositiveInt
     top_k: PositiveInt
     candidates: PositiveInt
     fallback_url: str
@@ -120,14 +123,29 @@ class Settings(BaseSettings):
         return hashlib.sha256(payload.encode()).hexdigest()[:12]
 
 
-def load_settings(path: Path) -> Settings:
-    """Load settings from a YAML file, then apply environment overrides."""
+def _read(path: Path) -> dict[str, Any]:
+    """One YAML mapping, merged over the file named by its `extends` key, if it has one."""
     try:
         data: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, yaml.YAMLError) as error:
         raise ConfigError(f"cannot read config {path}: {error}") from error
     if not isinstance(data, dict):
         raise ConfigError(f"config {path} must be a mapping")
+    parent = data.pop("extends", None)
+    return _merge(_read(path.parent / str(parent)), data) if parent else data
+
+
+def _merge(base: dict[str, Any], changes: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(base)
+    for key, value in changes.items():
+        both = isinstance(value, dict) and isinstance(merged.get(key), dict)
+        merged[key] = _merge(merged[key], value) if both else value
+    return merged
+
+
+def load_settings(path: Path) -> Settings:
+    """Load settings from a YAML file, then apply environment overrides."""
+    data = _read(path)
     if any(str(key).lower() in SECRET_FIELDS for key in data):
         raise ConfigError(f"{path} holds a secret; set it in the environment or .env")
     # Settings ignores extras so unrelated .env lines are fine; YAML typos must still fail.

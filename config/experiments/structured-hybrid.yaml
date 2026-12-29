@@ -1,0 +1,4 @@
+# Both changes together.
+extends: structured.yaml
+retrieval:
+  mode: hybrid

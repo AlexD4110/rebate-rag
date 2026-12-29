@@ -75,3 +75,12 @@ def test_config_hash_tracks_settings_not_secrets(monkeypatch: pytest.MonkeyPatch
     assert load_settings(DEFAULT).config_hash() == before
     monkeypatch.setenv("REBATE_RAG_RETRIEVAL__TOP_K", "3")
     assert load_settings(DEFAULT).config_hash() != before
+
+
+def test_experiment_configs_change_only_what_they_name() -> None:
+    root = Path(__file__).parents[2] / "config"
+    base = load_settings(root / "default.yaml")
+    experiment = load_settings(root / "experiments/structured.yaml")
+    assert experiment.chunking.strategy == "structured"
+    assert experiment.chunking.size_tokens == base.chunking.size_tokens
+    assert experiment.models == base.models

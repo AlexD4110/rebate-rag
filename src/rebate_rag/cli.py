@@ -42,10 +42,11 @@ def ingest(
     doc_id: Annotated[str | None, typer.Option(help="Only this document.")] = None,
     force: Annotated[bool, typer.Option(help="Re-process even if unchanged.")] = False,
     dry_run: Annotated[bool, typer.Option(help="Report what would change.")] = False,
+    config: Annotated[str, typer.Option(help="Settings file.")] = "config/default.yaml",
 ) -> None:
     """Fetch, parse, chunk and embed the sources in the manifest."""
     try:
-        run = build_service(Path.cwd()).ingest(doc_id, force=force, dry_run=dry_run)
+        run = build_service(Path.cwd(), config).ingest(doc_id, force=force, dry_run=dry_run)
     except (UnknownDocumentError, ValueError) as error:
         typer.echo(f"Cannot ingest: {error}", err=True)
         raise typer.Exit(2) from error

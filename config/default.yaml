@@ -7,10 +7,13 @@ paths:
   log_file: data/index/rebate-rag.log
 
 chunking:
+  strategy: fixed  # fixed or structured
   size_tokens: 450  # the embedding model reads 512, including title and headings
   overlap_tokens: 75
 
 retrieval:
+  mode: hybrid    # vector, or hybrid (vector and keyword, fused); picked on dev, see ADR 0008
+  rrf_k: 60       # rank fusion constant; larger flattens the gap between ranks
   top_k: 5        # chunks given to the answerer
   candidates: 30  # per search method, before fusion and rerank (M4)
   fallback_url: https://www.pge.com/rebates  # shown when nothing was retrieved

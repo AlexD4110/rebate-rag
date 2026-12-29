@@ -1,0 +1,8 @@
+# Changes one thing from the baseline: how documents are split.
+extends: ../default.yaml
+paths:
+  index_dir: data/index/structured  # its own index: build it with `ingest --config`
+chunking:
+  strategy: structured
+retrieval:
+  mode: vector

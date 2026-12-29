@@ -8,14 +8,15 @@ This is not an official PG&E tool.
 
 ## Status
 
-M3 (retrieval baseline). The page lists programs with their status and date, from
+M4 in progress (better retrieval). The page lists programs with their status and date, from
 [data/programs/programs.json](data/programs/programs.json), checked against official pages on
 December 29, 2026. Questions are answered from the documents in
 [data/sources.yaml](data/sources.yaml) using fixed-size chunks and vector search, with citations.
 
-**Retrieval baseline** on 27 development questions: hit rate at 5 of 93%, at 1 of 67%, MRR 0.78
-([experiments](docs/experiments.md)). The questions were written from the indexed text by the same
-process that built the system, so treat these as optimistic until the test set is run.
+**Retrieval** on 27 development questions: hit rate at 1 rose from 67% to 85% and MRR from 0.78
+to 0.91 after adding keyword search ([experiments](docs/experiments.md),
+[decision](docs/adr/0008-hybrid-retrieval.md)). The questions were written from the indexed text,
+which favours keyword search, so treat this as optimistic until the test set is run.
 
 **Answers:** five smoke questions returned cited answers from the local model (`gpt-oss:20b`), in
 5 to 9 seconds each. That is a spot check: faithfulness, correctness and refusals are not scored.

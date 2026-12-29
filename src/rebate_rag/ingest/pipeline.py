@@ -8,7 +8,7 @@ from pathlib import Path
 from rebate_rag.index.catalog import Catalog, Chunk, DocumentVersion, IngestRun
 from rebate_rag.index.embedder import Embedder
 from rebate_rag.index.vectors import VectorRecord, VectorStore
-from rebate_rag.ingest.chunk import FixedSizeChunker, TextChunk
+from rebate_rag.ingest.chunk import Chunker, FixedSizeChunker, StructuredChunker, TextChunk
 from rebate_rag.ingest.fetch import Fetcher, FetchError, FetchResult
 from rebate_rag.ingest.manifest import SourceRow
 from rebate_rag.ingest.parse import ParseError, parse
@@ -33,7 +33,9 @@ class Pipeline:
         chunk_size: int,
         overlap: int,
         config_hash: str,
+        strategy: str = "fixed",
     ) -> None:
+        self._strategy = strategy
         self._catalog, self._store = catalog, store
         self._embedder, self._fetcher = embedder, fetcher
         self._raw_dir, self._root = raw_dir, root
@@ -82,6 +84,7 @@ class Pipeline:
             self._embedder.model_name,
             str(self._chunk_size),
             str(self._overlap),
+            self._strategy,
         ]
         return _sha256("\n".join(parts).encode())
 
@@ -104,9 +107,13 @@ class Pipeline:
         if same_setup and old and old.text_hash == text_hash:
             counts["unchanged"] += 1
             return
-        pieces = FixedSizeChunker(
-            self._chunk_size, self._overlap, self._embedder.token_spans
-        ).chunk(pages)
+        tokenize = self._embedder.token_spans
+        chunker: Chunker = (
+            StructuredChunker(self._chunk_size, tokenize)
+            if self._strategy == "structured"
+            else FixedSizeChunker(self._chunk_size, self._overlap, tokenize)
+        )
+        pieces = chunker.chunk(pages)
         counts["changed"] += 1
         old_ids = self._catalog.chunk_ids(row.doc_id)
         counts["chunks_added"] += len(pieces)

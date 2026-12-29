@@ -1,6 +1,7 @@
 """SQLite catalog: documents, versions, chunks, ingest runs and an embedding cache."""
 
 import json
+import re
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -21,7 +22,22 @@ CREATE TABLE IF NOT EXISTS chunks (
 CREATE TABLE IF NOT EXISTS runs (run_id INTEGER PRIMARY KEY, finished_at TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS embeddings (
     model TEXT, text_hash TEXT, vector TEXT, PRIMARY KEY (model, text_hash));
+CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+    chunk_id UNINDEXED, doc_id UNINDEXED, body, tokenize = 'porter unicode61');
 """
+
+# The document title and heading path are searchable along with the text.
+_INDEX_CHUNKS = """
+INSERT INTO chunks_fts
+SELECT c.chunk_id, c.doc_id, json_extract(d.data, '$.title') || ' ' ||
+    json_extract(c.data, '$.heading_path') || ' ' || json_extract(c.data, '$.text')
+FROM chunks c JOIN documents d ON d.doc_id = c.doc_id AND d.version = c.version
+"""
+# Words that match nearly everything and would drown the ones that matter.
+_STOPWORDS = frozenset(
+    """a an and are as at be by can do does for from get has have how i if in is it me much my
+    of on or per the there this to was what when which who will with you your""".split()  # noqa: SIM905
+)
 
 
 class DocumentVersion(Record):
@@ -75,6 +91,9 @@ class Catalog:
         self._path = path
         with self._connect() as db:
             db.executescript(_SCHEMA)
+            # An index built before keyword search existed is filled from its chunks.
+            if not db.execute("SELECT 1 FROM chunks_fts LIMIT 1").fetchone():
+                db.execute(_INDEX_CHUNKS)
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
@@ -108,6 +127,30 @@ class Catalog:
         if not row:
             return None
         return Chunk.model_validate_json(row[0]), DocumentVersion.model_validate_json(row[1])
+
+    def keyword_search(
+        self, question: str, k: int, utilities: list[str], audience: str
+    ) -> list[tuple[str, float]]:
+        """The best current chunks by BM25 as (chunk_id, score), higher is better."""
+        words = [w for w in re.findall(r"\w+", question.casefold()) if w not in _STOPWORDS]
+        if not words:
+            return []
+        match = " OR ".join(f'"{word}"' for word in dict.fromkeys(words))
+        marks = ", ".join("?" * len(utilities))
+        query = (
+            "SELECT f.chunk_id, -bm25(chunks_fts) FROM chunks_fts f "
+            "JOIN chunks c ON c.chunk_id = f.chunk_id "
+            "JOIN documents d ON d.doc_id = c.doc_id AND d.version = c.version "
+            "WHERE chunks_fts MATCH ? AND d.is_current = 1 "
+            "AND json_extract(d.data, '$.audience') = ? "
+            "AND json_extract(d.data, '$.superseded_by') IS NULL "
+            "AND EXISTS (SELECT 1 FROM json_each(d.data, '$.utility') "
+            f"WHERE value IN ({marks})) "
+            "ORDER BY bm25(chunks_fts), f.chunk_id LIMIT ?"
+        )
+        with self._connect() as db:
+            rows = db.execute(query, (match, audience, *utilities, k))
+            return [(row[0], row[1]) for row in rows]
 
     def texts(self) -> dict[str, list[str]]:
         """Current chunk texts by document."""
@@ -144,6 +187,7 @@ class Catalog:
                 ),
             )
             db.execute("DELETE FROM chunks WHERE doc_id = ?", (document.doc_id,))
+            db.execute("DELETE FROM chunks_fts WHERE doc_id = ?", (document.doc_id,))
             db.executemany(
                 "INSERT INTO chunks VALUES (?, ?, ?, ?, ?)",
                 [
@@ -151,6 +195,7 @@ class Catalog:
                     for c in chunks
                 ],
             )
+            db.execute(_INDEX_CHUNKS + " WHERE c.doc_id = ?", (document.doc_id,))
 
     def cached_vector(self, model: str, text_hash: str) -> list[float] | None:
         with self._connect() as db:

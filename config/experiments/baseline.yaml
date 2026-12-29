@@ -1,0 +1,6 @@
+# The M3 baseline: fixed chunks, vector search only.
+extends: ../default.yaml
+chunking:
+  strategy: fixed
+retrieval:
+  mode: vector

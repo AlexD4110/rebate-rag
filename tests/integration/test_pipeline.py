@@ -158,3 +158,21 @@ def test_pdf_pages_are_recorded(world: World, tmp_path: Path) -> None:
     retriever = Retriever(world.embedder, world.store, world.catalog, top_k=5)
     pages = {chunk.page_start for chunk in retriever.retrieve("water heaters", "PGE")}
     assert pages <= {1, 2} and pages
+
+
+def test_keyword_search_follows_the_current_version(world: World) -> None:
+    world.pipeline.run(ROWS)
+    url = "https://example.org/loans"
+
+    def found(word: str) -> int:
+        return len(world.catalog.keyword_search(word, 5, ["PGE", "statewide"], "homeowner"))
+
+    before = world.catalog.texts()
+    word = "zeppelin"
+    assert found(word) == 0
+    world.fetcher.pages[url] = world.fetcher.pages[url].replace(b"</p>", b" zeppelin</p>")
+    world.pipeline.run(ROWS)
+    assert found(word) == 1
+    assert world.catalog.texts().keys() == before.keys()
+    hybrid = Retriever(world.embedder, world.store, world.catalog, top_k=5, mode="hybrid")
+    assert hybrid.retrieve(word, "PGE")[0].stage == "hybrid"

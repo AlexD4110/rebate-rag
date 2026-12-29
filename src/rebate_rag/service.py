@@ -189,14 +189,22 @@ class Service:
             chunk_size=settings.chunking.size_tokens,
             overlap=settings.chunking.overlap_tokens,
             config_hash=settings.config_hash(),
+            strategy=settings.chunking.strategy,
         )
         return pipeline.run(rows, force=force, dry_run=dry_run)
 
     def retrieve(self, question: str, utility: Utility = "PGE") -> list[RetrievedChunk]:
         if not (self._catalog_path.exists() and self._catalog.last_finished()):
             raise IndexNotBuiltError("run `rebate-rag ingest` first")
+        options = self._settings.retrieval
         retriever = Retriever(
-            self._embedder, self._store, self._catalog, self._settings.retrieval.top_k
+            self._embedder,
+            self._store,
+            self._catalog,
+            options.top_k,
+            options.mode,
+            options.candidates,
+            options.rrf_k,
         )
         return retriever.retrieve(question, utility)
 
