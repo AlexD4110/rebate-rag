@@ -93,9 +93,25 @@
       </div>
       <div class="view view-narrow"><h2>Ask a question</h2></div>
 
-      <div class="view view-form">
+      <form class="view view-form" id="ask-form" novalidate>
         <h2 tabindex="-1">What do you want to know?</h2>
-        <p>Questions and cited answers are not ready yet. They come in the next version.</p>
+        <label for="question">Your question</label>
+        <textarea id="question" rows="3" maxlength="500" aria-describedby="question-error"></textarea>
+        <p class="field-error" id="question-error" hidden>Type a question first.</p>
+        <p class="form-error" role="alert" hidden>Something went wrong on our side. Your answers are still here, so please try again.</p>
+        <button type="submit" class="main-button">Get an answer</button>
+        <p class="sr-only" aria-live="polite" id="ask-status"></p>
+        <div id="samples" hidden><p>Try one of these</p><ul></ul></div>
+      </form>
+
+      <div class="view view-answer">
+        <h2 tabindex="-1" id="asked"></h2>
+        <button type="button" class="link" id="again">Ask something else</button>
+        <p class="answer" id="answer"></p>
+        <p id="official" hidden></p>
+        <button type="button" class="main-button" id="to-form" hidden>Find programs</button>
+        <div id="sources" hidden><h3>Sources</h3><ol></ol></div>
+        <p class="confirm">Confirm with the program before you buy equipment.</p>
       </div>
     </section>
   </main>

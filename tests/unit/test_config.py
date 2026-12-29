@@ -53,7 +53,7 @@ def test_unknown_key_fails_loudly(tmp_path: Path) -> None:
 
 
 def test_overlap_must_be_smaller_than_chunk(tmp_path: Path) -> None:
-    text = DEFAULT.read_text().replace("overlap_tokens: 75", "overlap_tokens: 500")
+    text = DEFAULT.read_text().replace("overlap_tokens: 75", "overlap_tokens: 450")
     with pytest.raises(ValidationError):
         load_settings(write(tmp_path, text))
 

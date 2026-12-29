@@ -1,0 +1,82 @@
+import pytest
+
+from rebate_rag.generate.answerer import Answerer
+from rebate_rag.generate.citations import CitationError, check_citations
+from rebate_rag.generate.llm import ModelAnswer
+from rebate_rag.retrieve.retriever import RetrievedChunk
+from rebate_rag.router import asks_about_own_eligibility
+from tests.integration.fakes import FakeLLM
+
+CHUNK = RetrievedChunk(
+    chunk_id="doc@1234abcd#0",
+    doc_id="doc",
+    text="Some <context>.",
+    title="Doc",
+    publisher="Pub",
+    url="https://example.org/doc",
+    fetched_on="2026-12-29",
+    score=0.9,
+)
+
+
+def test_valid_citations_are_returned_in_order() -> None:
+    assert check_citations("A [2]. B [1][2].", [1, 2], 2) == [2, 1]
+
+
+@pytest.mark.parametrize(
+    ("answer", "listed"),
+    [
+        ("No marker at all.", [1]),
+        ("Out of range [3].", [3]),
+        ("Zero [0].", [0]),
+        ("Listed but invented [1].", [1, 9]),
+    ],
+)
+def test_bad_citations_are_rejected(answer: str, listed: list[int]) -> None:
+    with pytest.raises(CitationError):
+        check_citations(answer, listed, 2)
+
+
+def ask(output: ModelAnswer | None, chunks: list[RetrievedChunk] | None = None):  # type: ignore[no-untyped-def]
+    llm = FakeLLM(output)
+    answerer = Answerer(llm, "system", "v1", "https://example.org/fallback")
+    return llm, answerer.answer("q", [CHUNK] if chunks is None else chunks)
+
+
+@pytest.mark.parametrize(
+    "output",
+    [
+        ModelAnswer(answer="Made up [4].", citations=[4], answerable=True),
+        ModelAnswer(answer="Uncited.", citations=[], answerable=True),
+        ModelAnswer(answer="I cannot tell.", citations=[], answerable=False),
+    ],
+)
+def test_unsupported_answers_become_the_fallback(output: ModelAnswer) -> None:
+    _, answer = ask(output)
+    assert not answer.answerable
+    assert answer.citations == []
+    assert "don't know" in answer.answer
+    assert answer.official_url == "https://example.org/doc"
+
+
+def test_no_context_means_no_model_call() -> None:
+    llm, answer = ask(None, chunks=[])
+    assert not answer.answerable and llm.prompts == []
+    assert answer.official_url == "https://example.org/fallback"
+
+
+def test_source_without_a_status_shows_when_it_was_retrieved() -> None:
+    _, answer = ask(None)
+    assert answer.citations[0].date_text == "Retrieved December 29, 2026"
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Am I eligible for ESA?", True),
+        ("Do I qualify for CARE?", True),
+        ("Who is eligible for ESA?", False),
+    ],
+)
+def test_eligibility_questions_are_routed_to_the_form(question: str, expected: bool) -> None:
+    assert asks_about_own_eligibility(question) is expected

@@ -1,13 +1,18 @@
 """FastAPI routes. All logic lives behind `service.py`."""
 
+import logging
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from rebate_rag.generate.answerer import Answer
+from rebate_rag.generate.llm import LLMError
 from rebate_rag.models import Record, Utility, ZipCode
 from rebate_rag.service import (
+    AskRequest,
+    IndexNotBuiltError,
     Meta,
     ProgramsRequest,
     ProgramsResponse,
@@ -16,6 +21,7 @@ from rebate_rag.service import (
     build_service,
 )
 
+log = logging.getLogger("rebate_rag.web")
 STATIC = Path(__file__).parent / "static"
 
 
@@ -50,6 +56,15 @@ def create_app(service: Service) -> FastAPI:
             return service.find_programs(request)
         except UnknownIncomeBandError as error:
             raise HTTPException(status_code=422, detail="unknown income band") from error
+
+    @app.post("/api/ask")
+    def ask(request: AskRequest) -> Answer:
+        try:
+            return service.ask(request)
+        except (IndexNotBuiltError, LLMError) as error:
+            # Details go to the log; the visitor gets the friendly message.
+            log.error("ask_failed", extra={"error": str(error)})
+            raise HTTPException(status_code=503, detail="cannot answer right now") from error
 
     return app
 

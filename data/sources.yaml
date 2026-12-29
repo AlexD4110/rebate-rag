@@ -1,4 +1,6 @@
-# One row per source document. M2 adds the remaining V1 sources and fetches them.
+# One row per source document: the single source of truth for the corpus.
+# Left out of the starter list: Golden State Rebates and Peninsula Clean Energy (pages
+# and the 2023 heat pump water heater rate sheet (returned 404 on 2026-12-29) and The Switch Is On (an interactive tool, not a document).
 - doc_id: pge-esa-guidelines
   url: https://www.pge.com/assets/pge/docs/save-energy-and-money/energy-savings-programs/esa-large-print-en.pdf.coredownload.pdf
   local_path: null
@@ -124,7 +126,7 @@
   title: GoGreen Home Energy Financing
   audience: homeowner
   utility:
-  - PGE
+  - statewide
   program_ids:
   - gogreen-home
   program_status: open
@@ -137,7 +139,7 @@
   title: HEEHRA Rebates
   audience: homeowner
   utility:
-  - PGE
+  - statewide
   program_ids:
   - heehra-single-family
   program_status: fully_reserved
@@ -155,4 +157,142 @@
   - bayren-home-plus
   program_status: closed
   status_as_of: '2024-10-18'
+  phase: v1
+- doc_id: techclean-incentives-hub
+  url: https://techcleanca.com/incentives
+  local_path: null
+  publisher: TECH Clean California
+  title: Incentives hub and budget report
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids: []
+  program_status: null
+  status_as_of: null
+  phase: v1
+- doc_id: techclean-single-family-incentives
+  url: https://techcleanca.com/incentives/single-family-incentives/
+  local_path: null
+  publisher: TECH Clean California
+  title: Single Family Incentives
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids:
+  - heehra-single-family
+  program_status: fully_reserved
+  status_as_of: '2026-02-24'
+  phase: v1
+- doc_id: techclean-heehra-north-south-reserved
+  url: https://techcleanca.com/about/news/heehra-rebates-for-single-family-homes-in-central-and-southern-regions-fully-reserved-as-of-january-7-2026/
+  local_path: null
+  publisher: TECH Clean California
+  title: HEEHRA rebates fully reserved in Central and Southern regions
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids:
+  - heehra-single-family
+  program_status: fully_reserved
+  status_as_of: '2026-01-07'
+  phase: v1
+- doc_id: techclean-hvac-rates-2023
+  url: https://techcleanca.com/documents/2479/2023_SF_HVAC_Incentives_-_WEB_v240305.pdf
+  local_path: null
+  publisher: TECH Clean California
+  title: 2023 Single-Family HVAC Incentives (v2024-03-05)
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids: []
+  program_status: null
+  status_as_of: null
+  phase: v1
+  superseded_by: techclean-single-family-incentives
+- doc_id: cec-ira-rebates
+  url: https://www.energy.ca.gov/programs-and-topics/programs/inflation-reduction-act-residential-energy-rebate-programs-california
+  local_path: null
+  publisher: California Energy Commission
+  title: Inflation Reduction Act Residential Energy Rebate Programs in California
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids:
+  - heehra-single-family
+  program_status: fully_reserved
+  status_as_of: '2026-08-31'
+  phase: v1
+- doc_id: cec-equitable-decarbonization
+  url: https://www.energy.ca.gov/programs-and-topics/programs/equitable-building-decarbonization-program
+  local_path: null
+  publisher: California Energy Commission
+  title: Equitable Building Decarbonization Program
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids: []
+  program_status: null
+  status_as_of: null
+  phase: v1
+- doc_id: cec-ebd-direct-install-slides
+  url: https://www.energy.ca.gov/filebrowser/download/6734?fid=6734
+  local_path: null
+  publisher: California Energy Commission
+  title: EBD Direct Install business meeting slides (Nov 13, 2024)
+  audience: homeowner
+  utility:
+  - statewide
+  program_ids: []
+  program_status: null
+  status_as_of: null
+  phase: v1
+- doc_id: pge-rebates
+  url: https://www.pge.com/rebates
+  local_path: null
+  publisher: PG&E
+  title: Residential rebates and incentives
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids: []
+  program_status: null
+  status_as_of: null
+  phase: v1
+- doc_id: pge-guide-techclean
+  url: https://guide.pge.com/resources?resource_id=116
+  local_path: null
+  publisher: PG&E
+  title: 'Energy Action Guide: TECH Clean California listing'
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids: []
+  program_status: null
+  status_as_of: null
+  phase: v1
+- doc_id: bayren-home-plus-measures
+  url: https://tl.bayren.org/sites/default/files/documents/2024/BayREN_Home%2B_Measures_2024_08_23.pdf
+  local_path: null
+  publisher: BayREN
+  title: BayREN Home+ Rebate Measures (Aug 23, 2024)
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - bayren-home-plus
+  program_status: closed
+  status_as_of: '2024-10-18'
+  phase: v1
+  superseded_by: bayren-home-sunset
+- doc_id: bayren-annual-report-2024
+  url: https://vi.bayren.org/sites/default/files/documents/2025/BayREN_2024_Annual_Report_Final.pdf
+  local_path: null
+  publisher: BayREN
+  title: BayREN 2024 Annual Report
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids: []
+  program_status: null
+  status_as_of: null
   phase: v1

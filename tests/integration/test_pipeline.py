@@ -1,0 +1,160 @@
+"""Ingest a three-document corpus into a temporary folder, then retrieve and answer."""
+
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from rebate_rag.generate.answerer import Answerer
+from rebate_rag.index.catalog import Catalog
+from rebate_rag.index.vectors import ChromaStore
+from rebate_rag.ingest.manifest import SourceRow
+from rebate_rag.ingest.pipeline import Pipeline
+from rebate_rag.retrieve.retriever import Retriever
+from tests.integration.fakes import FakeEmbedder, FakeFetcher, FakeLLM
+
+pytestmark = pytest.mark.integration
+
+
+def html(title: str, body: str) -> bytes:
+    return f"<html><body><article><h1>{title}</h1><p>{body}</p></article></body></html>".encode()
+
+
+def row(doc_id: str, **changes: object) -> SourceRow:
+    data: dict[str, object] = {
+        "doc_id": doc_id,
+        "url": f"https://example.org/{doc_id}",
+        "publisher": "Tester",
+        "title": doc_id,
+        "audience": "homeowner",
+        "utility": ["statewide"],
+        "program_ids": [],
+        "phase": "v1",
+    }
+    return SourceRow.model_validate(data | changes)
+
+
+ROWS = [
+    row("heat-pumps", program_status="fully_reserved", status_as_of=date(2026, 2, 24)),
+    row("loans", utility=["PGE"]),
+    row("old-rates", superseded_by="heat-pumps"),
+]
+PAGES = {
+    "https://example.org/heat-pumps": html(
+        "Heat pump rebates", "Heat pump rebates are fully reserved for single family homes."
+    ),
+    "https://example.org/loans": html(
+        "Energy loans", "Low interest loans help homeowners pay for insulation upgrades."
+    ),
+    "https://example.org/old-rates": html(
+        "Old heat pump rates", "Heat pump rebates pay three thousand dollars for homes."
+    ),
+}
+
+
+class World:
+    def __init__(self, root: Path) -> None:
+        self.embedder = FakeEmbedder()
+        self.fetcher = FakeFetcher(dict(PAGES))
+        self.catalog = Catalog(root / "catalog.sqlite")
+        self.store = ChromaStore(root / "chroma")
+        self.pipeline = Pipeline(
+            self.catalog,
+            self.store,
+            self.embedder,
+            self.fetcher,
+            raw_dir=root / "raw",
+            root=root,
+            chunk_size=8,
+            overlap=2,
+            config_hash="abc",
+        )
+
+
+@pytest.fixture
+def world(tmp_path: Path) -> World:
+    return World(tmp_path)
+
+
+def test_ingest_then_answer_with_citations(world: World) -> None:
+    run = world.pipeline.run(ROWS)
+    assert (run.changed, run.failed) == (3, 0)
+    retriever = Retriever(world.embedder, world.store, world.catalog, top_k=5)
+    chunks = retriever.retrieve("Are heat pump rebates still available?", "PGE")
+    assert chunks[0].doc_id == "heat-pumps"
+    assert "old-rates" not in {chunk.doc_id for chunk in chunks}  # superseded
+    llm = FakeLLM()
+    answer = Answerer(llm, "Answer from context.", "v1", "https://example.org").answer(
+        "Are heat pump rebates still available?", chunks
+    )
+    assert answer.citations[0].url == "https://example.org/heat-pumps"
+    assert answer.citations[0].date_text == "Status as of February 24, 2026"
+    assert "status: fully_reserved as of 2026-02-24" in llm.prompts[0]
+
+
+def test_utility_filter(world: World) -> None:
+    world.pipeline.run(ROWS)
+    retriever = Retriever(world.embedder, world.store, world.catalog, top_k=5)
+    found = {chunk.doc_id for chunk in retriever.retrieve("insulation loans", "OTHER")}
+    assert "loans" not in found
+
+
+def test_second_run_changes_nothing(world: World) -> None:
+    world.pipeline.run(ROWS)
+    embedded = len(world.embedder.embedded)
+    ids = world.store.ids()
+    run = world.pipeline.run(ROWS)
+    assert (run.changed, run.unchanged, run.chunks_added) == (0, 3, 0)
+    assert len(world.embedder.embedded) == embedded
+    assert world.store.ids() == ids
+
+
+def test_new_bytes_with_the_same_text_are_not_a_change(world: World) -> None:
+    world.pipeline.run(ROWS)
+    url = "https://example.org/loans"
+    world.fetcher.pages[url] = world.fetcher.pages[url].replace(
+        b"<body>", b"<body><script>var token = 'new';</script>"
+    )
+    run = world.pipeline.run(ROWS)
+    assert (run.changed, run.unchanged) == (0, 3)
+
+
+def test_changed_document_replaces_only_its_own_chunks(world: World) -> None:
+    world.pipeline.run(ROWS)
+    before = world.store.ids()
+    world.fetcher.pages["https://example.org/loans"] = html("Energy loans", "Loans are paused.")
+    run = world.pipeline.run(ROWS)
+    assert (run.changed, run.unchanged) == (1, 2)
+    gone, new = before - world.store.ids(), world.store.ids() - before
+    assert {chunk_id.split("@")[0] for chunk_id in gone | new} == {"loans"}
+    assert world.catalog.current("loans").version == 2  # type: ignore[union-attr]
+
+
+def test_one_bad_source_keeps_the_old_version(world: World) -> None:
+    world.pipeline.run(ROWS)
+    before = world.store.ids()
+    del world.fetcher.pages["https://example.org/loans"]
+    run = world.pipeline.run(ROWS)
+    assert (run.failed, run.unchanged) == (1, 2)
+    assert "loans" in run.errors[0]
+    assert world.store.ids() == before
+
+
+def test_dry_run_writes_nothing(world: World) -> None:
+    run = world.pipeline.run(ROWS, dry_run=True)
+    assert run.changed == 3
+    assert world.store.ids() == set()
+    assert world.catalog.current("loans") is None
+
+
+def test_pdf_pages_are_recorded(world: World, tmp_path: Path) -> None:
+    import pymupdf
+
+    document = pymupdf.open()
+    for text in ("First page about insulation.", "Second page about water heaters."):
+        document.new_page().insert_text((72, 72), text)
+    (tmp_path / "hand.pdf").write_bytes(document.tobytes())
+    world.pipeline.run([row("hand", url=None, local_path="hand.pdf")])
+    retriever = Retriever(world.embedder, world.store, world.catalog, top_k=5)
+    pages = {chunk.page_start for chunk in retriever.retrieve("water heaters", "PGE")}
+    assert pages <= {1, 2} and pages

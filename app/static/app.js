@@ -1,7 +1,7 @@
 "use strict";
 
 // State, rendering and API calls. Eligibility is decided by the server, never here.
-const STATE = { START: 0, FIND_FORM: 1, ASK_FORM: 2, FIND_RESULTS: 3 };
+const STATE = { START: 0, FIND_FORM: 1, ASK_FORM: 2, FIND_RESULTS: 3, ASK_ANSWER: 4 };
 const VERDICTS = {
   qualifies: "You qualify on income",
   may_qualify: "You may qualify",
@@ -31,7 +31,7 @@ async function api(path, body) {
 function show(state, focus) {
   page.dataset.state = state;
   const dark = state === STATE.FIND_FORM || state === STATE.FIND_RESULTS;
-  const light = state === STATE.ASK_FORM;
+  const light = state === STATE.ASK_FORM || state === STATE.ASK_ANSWER;
   for (const [panel, wide] of [[$(".panel-dark"), dark], [$(".panel-light"), light]]) {
     panel.classList.toggle("is-wide", wide);
     panel.querySelector(".cover").hidden = wide;
@@ -78,6 +78,74 @@ function render(result) {
   $("#cards").replaceChildren(...result.programs.map(card));
 }
 
+function safeLink(url, label) {
+  if (!url || !url.startsWith("https://")) return element("span", label);
+  const link = element("a", label);
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  return link;
+}
+
+// Model text is untrusted: it only ever reaches the page as text nodes.
+function answerNodes(text, citations) {
+  const known = new Set(citations.map((c) => String(c.n)));
+  return text.split(/(\[\d+\])/).map((part) => {
+    const match = /^\[(\d+)\]$/.exec(part);
+    if (!match || !known.has(match[1])) return document.createTextNode(part);
+    const link = element("a", part);
+    link.href = `#source-${match[1]}`;
+    return link;
+  });
+}
+
+function renderAnswer(question, result) {
+  $("#asked").textContent = question;
+  $("#answer").replaceChildren(...answerNodes(result.answer, result.citations));
+  const official = $("#official");
+  official.hidden = result.answerable || !result.official_url;
+  official.replaceChildren(safeLink(result.official_url, "Go to the official program page"));
+  $("#to-form").hidden = !result.use_form;
+  $("#sources").hidden = result.citations.length === 0;
+  $("#sources ol").replaceChildren(...result.citations.map((c) => {
+    const item = element("li");
+    item.id = `source-${c.n}`;
+    const title = c.page ? `${c.title}, page ${c.page}` : c.title;
+    item.append(`[${c.n}] `, safeLink(c.url, title), element("span", `${c.publisher}. ${c.date_text}`));
+    return item;
+  }));
+}
+
+async function ask(question) {
+  const button = $("#ask-form [type=submit]");
+  if (button.disabled) return;
+  const missing = question.trim().length < 3;
+  $("#question-error").hidden = !missing;
+  if (missing) return $("#question").focus();
+  $("#ask-form .form-error").hidden = true;
+  button.disabled = true;
+  button.textContent = $("#ask-status").textContent = "Finding an answer";
+  try {
+    const result = await api("/api/ask", { question, utility: utility.value });
+    renderAnswer(question.trim(), result);
+    if (Number(page.dataset.state) === STATE.ASK_FORM) show(STATE.ASK_ANSWER, $("#asked"));
+  } catch (error) {
+    console.error(error);
+    $("#ask-form .form-error").hidden = false;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Get an answer";
+    $("#ask-status").textContent = "";
+  }
+}
+
+$("#ask-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  ask($("#question").value);
+});
+$("#again").addEventListener("click", () => show(STATE.ASK_FORM, $("#ask-form h2")));
+$("#to-form").addEventListener("click", () => show(STATE.FIND_FORM, $(".panel-dark .view-form h2")));
+
 function zipIsValid() {
   return /^\d{5}$/.test(zip.value);
 }
@@ -106,7 +174,7 @@ form.addEventListener("submit", async (event) => {
   if (submit.disabled) return;
   markZip(!zipIsValid());
   if (!zipIsValid()) return zip.focus();
-  $(".form-error").hidden = true;
+  $("#find-form .form-error").hidden = true;
   submit.disabled = true;
   submit.textContent = $("#status").textContent = "Checking programs";
   try {
@@ -121,7 +189,7 @@ form.addEventListener("submit", async (event) => {
     if (Number(page.dataset.state) === STATE.FIND_FORM) show(STATE.FIND_RESULTS, $(".view-results h2"));
   } catch (error) {
     console.error(error);
-    $(".form-error").hidden = false;
+    $("#find-form .form-error").hidden = false;
   } finally {
     submit.disabled = false;
     submit.textContent = "Show my programs";
@@ -151,7 +219,19 @@ api("/api/meta").then((meta) => {
   const date = new Date(`${meta.last_refreshed}T00:00:00`);
   const long = date.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
   $("#refreshed").textContent = `Data last refreshed ${long}`;
+  $("#samples ul").replaceChildren(...meta.sample_questions.map((question) => {
+    const button = element("button", question, "link");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      $("#question").value = question;
+      ask(question);
+    });
+    const item = element("li");
+    item.append(button);
+    return item;
+  }));
+  $("#samples").hidden = meta.sample_questions.length === 0;
 }).catch((error) => {
   console.error(error);
-  $(".form-error").hidden = false;
+  $("#find-form .form-error").hidden = false;
 });

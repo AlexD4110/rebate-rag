@@ -4,7 +4,9 @@ from typing import cast
 from fastapi.testclient import TestClient
 
 from app.main import create_app
-from rebate_rag.service import Meta, ProgramsRequest, ProgramsResponse, Service
+from rebate_rag.generate.answerer import Answer
+from rebate_rag.generate.llm import LLMError
+from rebate_rag.service import AskRequest, Meta, ProgramsRequest, ProgramsResponse, Service
 
 
 class FakeService:
@@ -16,6 +18,11 @@ class FakeService:
 
     def find_programs(self, request: ProgramsRequest) -> ProgramsResponse:
         return ProgramsResponse(in_territory=True, programs=[])
+
+    def ask(self, request: AskRequest) -> Answer:
+        if request.question == "break":
+            raise LLMError("no credentials: secret detail")
+        return Answer(answerable=True, answer="<script>alert(1)</script> [1]")
 
 
 client = TestClient(create_app(cast(Service, FakeService())))
@@ -37,3 +44,11 @@ def test_routes_return_the_service_answer() -> None:
 def test_bad_input_is_rejected() -> None:
     assert client.post("/api/programs", json=FORM | {"zip": "1"}).status_code == 422
     assert client.post("/api/programs", json=FORM | {"household_size": 9}).status_code == 422
+
+
+def test_ask_returns_the_answer_and_hides_error_details() -> None:
+    ok = client.post("/api/ask", json={"question": "What is ESA?"})
+    assert ok.json()["answer"].startswith("<script>")
+    failed = client.post("/api/ask", json={"question": "break"})
+    assert failed.status_code == 503 and "secret" not in failed.text
+    assert client.post("/api/ask", json={"question": " "}).status_code == 422

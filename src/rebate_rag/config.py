@@ -26,6 +26,15 @@ class Paths(_Section):
     sources: Path
     raw_dir: Path
     index_dir: Path
+    prompt: Path
+    log_file: Path
+
+
+class Ingest(_Section):
+    user_agent: str
+    timeout_seconds: float = Field(gt=0)
+    attempts: PositiveInt
+    seconds_between_requests: float = Field(ge=0)
 
 
 class Chunking(_Section):
@@ -42,13 +51,16 @@ class Chunking(_Section):
 class Retrieval(_Section):
     top_k: PositiveInt
     candidates: PositiveInt
+    fallback_url: str
 
 
 class Models(_Section):
     embedding: str
+    query_instruction: str
     reranker: str
     llm: str
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"]
+    llm_max_tokens: PositiveInt
 
 
 class IncomeBand(_Section):
@@ -81,6 +93,7 @@ class Settings(BaseSettings):
     retrieval: Retrieval
     models: Models
     finder: Finder
+    ingest: Ingest
     anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 
     @classmethod

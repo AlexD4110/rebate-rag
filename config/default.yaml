@@ -3,21 +3,26 @@ paths:
   sources: data/sources.yaml
   raw_dir: data/raw
   index_dir: data/index
+  prompt: prompts/answer_v1.md
+  log_file: data/index/rebate-rag.log
 
 chunking:
-  size_tokens: 500
+  size_tokens: 450  # the embedding model reads 512, including title and headings
   overlap_tokens: 75
 
 retrieval:
   top_k: 5        # chunks given to the answerer
   candidates: 30  # per search method, before fusion and rerank (M4)
+  fallback_url: https://www.pge.com/rebates  # shown when nothing was retrieved
 
 models:
   # Embedding and reranker choices are open questions; compare and record in M4.
   embedding: BAAI/bge-small-en-v1.5
+  query_instruction: "Represent this sentence for searching relevant passages: "
   reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
   llm: claude-opus-5-6
   llm_effort: low  # this model rejects `temperature`
+  llm_max_tokens: 16000
 
 finder:
   # Starting point; the income format is still an open question in the spec.
@@ -35,3 +40,9 @@ finder:
   sample_questions:
     - Can I still get a HEEHRA rebate for a heat pump?
     - Who can use Energy Savings Assistance?
+
+ingest:
+  user_agent: "rebate-rag/0.1 (public-document research)"
+  timeout_seconds: 10
+  attempts: 4  # one try plus three retries
+  seconds_between_requests: 1

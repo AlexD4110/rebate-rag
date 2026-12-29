@@ -2,12 +2,23 @@
 
 from collections.abc import Callable
 from datetime import date
+from functools import cached_property
 from pathlib import Path
+from typing import Annotated
 
-from pydantic import Field
+from pydantic import Field, StringConstraints
 
 from rebate_rag.config import IncomeBand, Settings, load_settings
+from rebate_rag.generate.answerer import Answer, Answerer
+from rebate_rag.generate.llm import ClaudeClient, LLMClient
+from rebate_rag.generate.prompts import load_prompt
+from rebate_rag.index.catalog import Catalog, IngestRun
+from rebate_rag.index.embedder import Embedder, SentenceTransformerEmbedder
+from rebate_rag.index.vectors import ChromaStore, VectorStore
+from rebate_rag.ingest.fetch import HttpFetcher
 from rebate_rag.ingest.manifest import load_manifest
+from rebate_rag.ingest.pipeline import Pipeline
+from rebate_rag.logs import configure_logging
 from rebate_rag.models import (
     Household,
     ProgramMatch,
@@ -19,6 +30,13 @@ from rebate_rag.models import (
 )
 from rebate_rag.programs.eligibility import eligible_programs
 from rebate_rag.programs.loader import load_programs
+from rebate_rag.retrieve.retriever import Retriever
+from rebate_rag.router import asks_about_own_eligibility
+
+USE_THE_FORM = (
+    "I can't tell you whether you qualify from a question. Use Find programs: enter your "
+    "household details and it checks each program's published limits."
+)
 
 
 class ProgramsRequest(Record):
@@ -55,24 +73,121 @@ class Meta(Record):
     sample_questions: list[str]
 
 
+class AskRequest(Record):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+    utility: Utility = "PGE"
+
+
+class IndexNotBuiltError(Exception):
+    """Nothing has been ingested yet."""
+
+
+class UnknownDocumentError(Exception):
+    """No V1 manifest row has this doc_id."""
+
+
 class UnknownIncomeBandError(Exception):
     """The request names an income band that is not configured."""
 
 
 class Service:
-    def __init__(self, settings: Settings, root: Path, today: Callable[[], date] = date.today):
+    def __init__(
+        self,
+        settings: Settings,
+        root: Path,
+        today: Callable[[], date] = date.today,
+        llm: LLMClient | None = None,
+        embedder: Embedder | None = None,
+    ):
+        self._settings, self._root = settings, root
+        self._llm, self._embedder_override = llm, embedder
         self._finder = settings.finder
         self._today = today
-        sources = load_manifest(root / settings.paths.sources)
-        self._data = load_programs(root / settings.paths.programs, {row.doc_id for row in sources})
+        self._sources = load_manifest(root / settings.paths.sources)
+        self._data = load_programs(
+            root / settings.paths.programs, {row.doc_id for row in self._sources}
+        )
 
     def meta(self) -> Meta:
-        # Until ingest runs exist (M5), "refreshed" is when the program facts were verified.
+        finished = self._catalog.last_finished() if self._catalog_path.exists() else None
         return Meta(
-            last_refreshed=self._data.verified_on,
+            # Before the first ingest, "refreshed" is when the program facts were verified.
+            last_refreshed=finished.astimezone().date() if finished else self._data.verified_on,
             income_bands=self._finder.income_bands,
             sample_questions=self._finder.sample_questions,
         )
+
+    @property
+    def _catalog_path(self) -> Path:
+        return self._root / self._settings.paths.index_dir / "catalog.sqlite"
+
+    @cached_property
+    def _catalog(self) -> Catalog:
+        return Catalog(self._catalog_path)
+
+    @cached_property
+    def _store(self) -> VectorStore:
+        return ChromaStore(self._root / self._settings.paths.index_dir / "chroma")
+
+    @cached_property
+    def _embedder(self) -> Embedder:
+        models = self._settings.models
+        return self._embedder_override or SentenceTransformerEmbedder(
+            models.embedding, models.query_instruction
+        )
+
+    @cached_property
+    def _answerer(self) -> Answerer:
+        settings = self._settings
+        key = settings.anthropic_api_key
+        llm = self._llm or ClaudeClient(
+            settings.models.llm,
+            settings.models.llm_effort,
+            settings.models.llm_max_tokens,
+            key.get_secret_value() if key else None,
+        )
+        prompt = self._root / settings.paths.prompt
+        return Answerer(llm, load_prompt(prompt), prompt.stem, settings.retrieval.fallback_url)
+
+    def ingest(
+        self, doc_id: str | None = None, force: bool = False, dry_run: bool = False
+    ) -> IngestRun:
+        rows = [row for row in self._sources if row.phase == "v1"]
+        if doc_id:
+            rows = [row for row in rows if row.doc_id == doc_id]
+            if not rows:
+                raise UnknownDocumentError(doc_id)
+        settings = self._settings
+        options = settings.ingest
+        fetcher = HttpFetcher(
+            options.user_agent,
+            options.timeout_seconds,
+            options.attempts,
+            options.seconds_between_requests,
+        )
+        pipeline = Pipeline(
+            self._catalog,
+            self._store,
+            self._embedder,
+            fetcher,
+            raw_dir=self._root / settings.paths.raw_dir,
+            root=self._root,
+            chunk_size=settings.chunking.size_tokens,
+            overlap=settings.chunking.overlap_tokens,
+            config_hash=settings.config_hash(),
+        )
+        return pipeline.run(rows, force=force, dry_run=dry_run)
+
+    def ask(self, request: AskRequest) -> Answer:
+        if asks_about_own_eligibility(request.question):
+            return Answer(answerable=True, answer=USE_THE_FORM, use_form=True)
+        if not (self._catalog_path.exists() and self._catalog.last_finished()):
+            raise IndexNotBuiltError("run `rebate-rag ingest` first")
+        retriever = Retriever(
+            self._embedder, self._store, self._catalog, self._settings.retrieval.top_k
+        )
+        chunks = retriever.retrieve(request.question, request.utility)
+        return self._answerer.answer(request.question, chunks)
 
     def utility_for_zip(self, zip_code: str) -> Utility | None:
         """A guess to pre-fill the form, or None when the ZIP code gives no hint."""
@@ -139,4 +254,6 @@ def _date_text(match: ProgramMatch) -> str:
 
 
 def build_service(root: Path, config: str = "config/default.yaml") -> Service:
-    return Service(load_settings(root / config), root)
+    settings = load_settings(root / config)
+    configure_logging(root / settings.paths.log_file)
+    return Service(settings, root)

@@ -6,7 +6,8 @@ from typing import Annotated
 import typer
 
 from rebate_rag import __version__
-from rebate_rag.service import build_service
+from rebate_rag.generate.llm import LLMError
+from rebate_rag.service import AskRequest, IndexNotBuiltError, UnknownDocumentError, build_service
 
 app = typer.Typer(help="Energy efficiency program finder for PG&E homeowners.")
 
@@ -32,3 +33,43 @@ def validate() -> None:
     """Check programs.json and sources.yaml. Run from the repository root."""
     build_service(Path.cwd())
     typer.echo("programs.json and sources.yaml are valid")
+
+
+@app.command()
+def ingest(
+    doc_id: Annotated[str | None, typer.Option(help="Only this document.")] = None,
+    force: Annotated[bool, typer.Option(help="Re-process even if unchanged.")] = False,
+    dry_run: Annotated[bool, typer.Option(help="Report what would change.")] = False,
+) -> None:
+    """Fetch, parse, chunk and embed the sources in the manifest."""
+    try:
+        run = build_service(Path.cwd()).ingest(doc_id, force=force, dry_run=dry_run)
+    except (UnknownDocumentError, ValueError) as error:
+        typer.echo(f"Cannot ingest: {error}", err=True)
+        raise typer.Exit(2) from error
+    for name in ("fetched", "unchanged", "changed", "failed", "chunks_added", "chunks_removed"):
+        typer.echo(f"{name.replace('_', ' '):<16}{getattr(run, name):>6}")
+    for problem in run.errors:
+        typer.echo(problem, err=True)
+    if run.failed:
+        raise typer.Exit(1)
+
+
+@app.command()
+def ask(
+    question: str,
+    utility: Annotated[str, typer.Option(help="PGE or OTHER.")] = "PGE",
+) -> None:
+    """Answer a question from the ingested documents, with citations."""
+    try:
+        request = AskRequest.model_validate({"question": question, "utility": utility})
+        answer = build_service(Path.cwd()).ask(request)
+    except (IndexNotBuiltError, LLMError, ValueError) as error:
+        typer.echo(f"Cannot answer: {error}", err=True)
+        raise typer.Exit(1) from error
+    typer.echo(answer.answer)
+    for c in answer.citations:
+        page = f", page {c.page}" if c.page else ""
+        typer.echo(f"\n[{c.n}] {c.title}{page}\n    {c.publisher}. {c.date_text}\n    {c.url}")
+    if not answer.answerable:
+        typer.echo(f"\nOfficial program page: {answer.official_url}")
