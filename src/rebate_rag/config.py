@@ -58,6 +58,12 @@ class Models(_Section):
     embedding: str
     query_instruction: str
     reranker: str
+    llm_provider: Literal["ollama", "claude"]
+    ollama_model: str
+    ollama_url: str
+    ollama_context_tokens: PositiveInt
+    ollama_max_tokens: PositiveInt
+    ollama_timeout_seconds: PositiveInt
     llm: str
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"]
     llm_max_tokens: PositiveInt

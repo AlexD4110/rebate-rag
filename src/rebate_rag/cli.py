@@ -6,6 +6,8 @@ from typing import Annotated
 import typer
 
 from rebate_rag import __version__
+from rebate_rag.config import load_settings
+from rebate_rag.evaluation.harness import evaluate, load_questions, record
 from rebate_rag.generate.llm import LLMError
 from rebate_rag.service import AskRequest, IndexNotBuiltError, UnknownDocumentError, build_service
 
@@ -67,9 +69,44 @@ def ask(
     except (IndexNotBuiltError, LLMError, ValueError) as error:
         typer.echo(f"Cannot answer: {error}", err=True)
         raise typer.Exit(1) from error
+    for notice in answer.notices:
+        typer.echo(f"STATUS: {notice}")
     typer.echo(answer.answer)
     for c in answer.citations:
         page = f", page {c.page}" if c.page else ""
         typer.echo(f"\n[{c.n}] {c.title}{page}\n    {c.publisher}. {c.date_text}\n    {c.url}")
     if not answer.answerable:
         typer.echo(f"\nOfficial program page: {answer.official_url}")
+
+
+@app.command("eval")
+def run_eval(
+    split: Annotated[str, typer.Option(help="dev or test.")] = "dev",
+    config: Annotated[str, typer.Option(help="Settings file.")] = "config/default.yaml",
+    note: Annotated[str, typer.Option(help="One line for the experiments log.")] = "",
+) -> None:
+    """Score retrieval on labeled questions and log the run."""
+    root = Path.cwd()
+    if split not in ("dev", "test"):
+        typer.echo("--split must be dev or test", err=True)
+        raise typer.Exit(2)
+    try:
+        questions = load_questions(root / "eval" / f"questions.{split}.jsonl")
+        report = evaluate(build_service(root, config), questions)
+    except (OSError, ValueError, IndexNotBuiltError) as error:
+        typer.echo(f"Cannot evaluate: {error}", err=True)
+        raise typer.Exit(1) from error
+    run_file = record(report, root, load_settings(root / config), config, split, note)
+    typer.echo(f"{report.questions} questions")
+    for label, value in (
+        ("hit@1", report.hit_at_1),
+        ("hit@3", report.hit_at_3),
+        ("hit@5", report.hit_at_5),
+    ):
+        typer.echo(f"{label:<8}{value:.0%}")
+    typer.echo(f"{'MRR':<8}{report.mrr:.2f}")
+    typer.echo(f"{'p95':<8}{report.p95_ms:.0f} ms")
+    for result in report.results:
+        if result.rank is None:
+            typer.echo(f"missed  {result.id} ({result.category})")
+    typer.echo(f"details: {run_file.relative_to(root)}")

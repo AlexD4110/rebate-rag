@@ -3,10 +3,11 @@
 import json
 from typing import Any
 
+import httpx
 import httpx2
 import pytest
 
-from rebate_rag.generate.llm import ClaudeClient, LLMError
+from rebate_rag.generate.llm import ClaudeClient, LLMError, OllamaClient
 
 
 def client(seen: list[dict[str, Any]], stop_reason: str = "end_turn") -> ClaudeClient:
@@ -48,3 +49,41 @@ def test_request_and_parsed_reply() -> None:
 def test_refusal_is_an_error() -> None:
     with pytest.raises(LLMError, match="refusal"):
         client([], stop_reason="refusal").generate("rules", "question")
+
+
+def ollama(handler: httpx.MockTransport) -> OllamaClient:
+    return OllamaClient("local", "http://localhost:11434", "max", 8192, 100, 1, transport=handler)
+
+
+def ollama_reply(content: str, done_reason: str = "stop") -> httpx.MockTransport:
+    reply = {"message": {"content": content}, "done_reason": done_reason, "prompt_eval_count": 9}
+    return httpx.MockTransport(lambda request: httpx.Response(200, json=reply))
+
+
+def test_ollama_request_and_parsed_reply() -> None:
+    seen: list[dict[str, Any]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        content = json.dumps({"answer": "Yes [1].", "citations": [1], "answerable": True})
+        return httpx.Response(200, json={"message": {"content": content}, "done_reason": "stop"})
+
+    result = ollama(httpx.MockTransport(handle)).generate("rules", "question")
+    assert result.output.citations == [1]
+    [body] = seen
+    assert body["messages"][0] == {"role": "system", "content": "rules"}
+    assert body["format"]["required"] == ["answer", "citations", "answerable"]
+    assert (body["think"], body["options"]["num_ctx"]) == ("high", 8192)
+
+
+@pytest.mark.parametrize(
+    "transport",
+    [
+        ollama_reply("not json"),
+        ollama_reply("{}", done_reason="length"),
+        httpx.MockTransport(lambda request: httpx.Response(404, text="model not found")),
+    ],
+)
+def test_ollama_bad_replies_are_errors(transport: httpx.MockTransport) -> None:
+    with pytest.raises(LLMError):
+        ollama(transport).generate("rules", "question")

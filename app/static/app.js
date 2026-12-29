@@ -101,6 +101,7 @@ function answerNodes(text, citations) {
 
 function renderAnswer(question, result) {
   $("#asked").textContent = question;
+  $("#notices").replaceChildren(...result.notices.map((text) => element("li", text)));
   $("#answer").replaceChildren(...answerNodes(result.answer, result.citations));
   const official = $("#official");
   official.hidden = result.answerable || !result.official_url;

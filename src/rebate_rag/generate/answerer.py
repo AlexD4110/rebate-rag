@@ -30,6 +30,8 @@ class Answer(Record):
     answer: str
     citations: list[Citation] = Field(default_factory=list)
     official_url: str | None = None
+    # Added by code, not the model: cited programs that have run out of money or ended.
+    notices: list[str] = Field(default_factory=list)
     # True when the question belongs to the eligibility form, not to the documents.
     use_form: bool = False
 
@@ -72,19 +74,35 @@ class Answerer:
             answer=output.answer,
             citations=[_citation(n, chunks[n - 1]) for n in cited],
             official_url=chunks[cited[0] - 1].url,
+            notices=_notices([chunks[n - 1] for n in cited]),
         )
+
+
+def _notices(chunks: list[RetrievedChunk]) -> list[str]:
+    words = {"fully_reserved": "funds fully reserved", "closed": "program closed"}
+    found = [
+        f"{chunk.title}: {words[chunk.program_status]} as of {_long(chunk.status_as_of)}."
+        for chunk in chunks
+        if chunk.program_status in words and chunk.status_as_of
+    ]
+    return list(dict.fromkeys(found))
+
+
+def _long(iso: str) -> str:
+    day = date.fromisoformat(iso)
+    return f"{day:%B} {day.day}, {day.year}"
 
 
 def _citation(number: int, chunk: RetrievedChunk) -> Citation:
     if chunk.status_as_of:
-        label, day = "Status as of", date.fromisoformat(chunk.status_as_of)
+        date_text = f"Status as of {_long(chunk.status_as_of)}"
     else:
-        label, day = "Retrieved", date.fromisoformat(chunk.fetched_on)
+        date_text = f"Retrieved {_long(chunk.fetched_on)}"
     return Citation(
         n=number,
         title=chunk.title,
         publisher=chunk.publisher,
-        date_text=f"{label} {day:%B} {day.day}, {day.year}",
+        date_text=date_text,
         page=chunk.page_start,
         url=chunk.url,
     )

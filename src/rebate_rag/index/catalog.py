@@ -109,6 +109,15 @@ class Catalog:
             return None
         return Chunk.model_validate_json(row[0]), DocumentVersion.model_validate_json(row[1])
 
+    def texts(self) -> dict[str, list[str]]:
+        """Current chunk texts by document."""
+        found: dict[str, list[str]] = {}
+        with self._connect() as db:
+            query = "SELECT doc_id, json_extract(data, '$.text') FROM chunks"
+            for doc_id, text in db.execute(query):
+                found.setdefault(doc_id, []).append(text)
+        return found
+
     def other_embedding_models(self, model: str, excluding: set[str]) -> set[str]:
         """Models used by documents outside `excluding`."""
         with self._connect() as db:

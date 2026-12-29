@@ -80,3 +80,12 @@ def test_source_without_a_status_shows_when_it_was_retrieved() -> None:
 )
 def test_eligibility_questions_are_routed_to_the_form(question: str, expected: bool) -> None:
     assert asks_about_own_eligibility(question) is expected
+
+
+def test_reserved_sources_add_a_notice_whatever_the_model_says() -> None:
+    reserved = CHUNK.model_copy(
+        update={"program_status": "fully_reserved", "status_as_of": "2026-02-24"}
+    )
+    output = ModelAnswer(answer="Yes, apply now [1][2].", citations=[1, 2], answerable=True)
+    _, answer = ask(output, [reserved, reserved])
+    assert answer.notices == ["Doc: funds fully reserved as of February 24, 2026."]

@@ -113,6 +113,8 @@ textarea { display: block; width: 100%; border-radius: 10px; padding: 12px 14px;
 .view-answer { margin-left: calc(var(--house) * 1.2 + 40px); width: min(600px, calc(100% - var(--house) * 1.2 - 110px)); padding-top: 96px; }
 .view-answer h2 { font-size: 28px; line-height: 1.2; letter-spacing: -.015em; margin-bottom: 4px; overflow-wrap: anywhere; }
 .panel-light .answer { font-size: 24px; line-height: 1.45; color: var(--light-text); margin: 24px 0; white-space: pre-line; }
+.notices { list-style: none; }
+.notices li { margin-top: 16px; padding: 10px 14px; border: 2px solid var(--light-text); border-radius: 10px; font-weight: 700; }
 .view-answer a { color: var(--blue); }
 .answer a { font-weight: 700; }
 #sources { border-top: 1px solid var(--light-line-strong); padding-top: 16px; }

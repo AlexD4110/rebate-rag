@@ -10,7 +10,7 @@ from pydantic import Field, StringConstraints
 
 from rebate_rag.config import IncomeBand, Settings, load_settings
 from rebate_rag.generate.answerer import Answer, Answerer
-from rebate_rag.generate.llm import ClaudeClient, LLMClient
+from rebate_rag.generate.llm import ClaudeClient, LLMClient, OllamaClient
 from rebate_rag.generate.prompts import load_prompt
 from rebate_rag.index.catalog import Catalog, IngestRun
 from rebate_rag.index.embedder import Embedder, SentenceTransformerEmbedder
@@ -30,7 +30,7 @@ from rebate_rag.models import (
 )
 from rebate_rag.programs.eligibility import eligible_programs
 from rebate_rag.programs.loader import load_programs
-from rebate_rag.retrieve.retriever import Retriever
+from rebate_rag.retrieve.retriever import RetrievedChunk, Retriever
 from rebate_rag.router import asks_about_own_eligibility
 
 USE_THE_FORM = (
@@ -90,6 +90,26 @@ class UnknownIncomeBandError(Exception):
     """The request names an income band that is not configured."""
 
 
+def build_llm(settings: Settings) -> LLMClient:
+    models = settings.models
+    if models.llm_provider == "ollama":
+        return OllamaClient(
+            models.ollama_model,
+            models.ollama_url,
+            models.llm_effort,
+            models.ollama_context_tokens,
+            models.ollama_max_tokens,
+            models.ollama_timeout_seconds,
+        )
+    key = settings.anthropic_api_key
+    return ClaudeClient(
+        models.llm,
+        models.llm_effort,
+        models.llm_max_tokens,
+        key.get_secret_value() if key else None,
+    )
+
+
 class Service:
     def __init__(
         self,
@@ -139,13 +159,7 @@ class Service:
     @cached_property
     def _answerer(self) -> Answerer:
         settings = self._settings
-        key = settings.anthropic_api_key
-        llm = self._llm or ClaudeClient(
-            settings.models.llm,
-            settings.models.llm_effort,
-            settings.models.llm_max_tokens,
-            key.get_secret_value() if key else None,
-        )
+        llm = self._llm or build_llm(settings)
         prompt = self._root / settings.paths.prompt
         return Answerer(llm, load_prompt(prompt), prompt.stem, settings.retrieval.fallback_url)
 
@@ -178,15 +192,22 @@ class Service:
         )
         return pipeline.run(rows, force=force, dry_run=dry_run)
 
-    def ask(self, request: AskRequest) -> Answer:
-        if asks_about_own_eligibility(request.question):
-            return Answer(answerable=True, answer=USE_THE_FORM, use_form=True)
+    def retrieve(self, question: str, utility: Utility = "PGE") -> list[RetrievedChunk]:
         if not (self._catalog_path.exists() and self._catalog.last_finished()):
             raise IndexNotBuiltError("run `rebate-rag ingest` first")
         retriever = Retriever(
             self._embedder, self._store, self._catalog, self._settings.retrieval.top_k
         )
-        chunks = retriever.retrieve(request.question, request.utility)
+        return retriever.retrieve(question, utility)
+
+    def indexed_texts(self) -> dict[str, list[str]]:
+        """Every current chunk's text by document, to check that gold evidence exists."""
+        return self._catalog.texts() if self._catalog_path.exists() else {}
+
+    def ask(self, request: AskRequest) -> Answer:
+        if asks_about_own_eligibility(request.question):
+            return Answer(answerable=True, answer=USE_THE_FORM, use_form=True)
+        chunks = self.retrieve(request.question, request.utility)
         return self._answerer.answer(request.question, chunks)
 
     def utility_for_zip(self, zip_code: str) -> Utility | None:

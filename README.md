@@ -8,11 +8,17 @@ This is not an official PG&E tool.
 
 ## Status
 
-M2 (naive RAG). The page lists programs with their status and date, from
+M3 (retrieval baseline). The page lists programs with their status and date, from
 [data/programs/programs.json](data/programs/programs.json), checked against official pages on
 December 29, 2026. Questions are answered from the documents in
 [data/sources.yaml](data/sources.yaml) using fixed-size chunks and vector search, with citations.
-Retrieval quality has not been measured yet; that is M3.
+
+**Retrieval baseline** on 27 development questions: hit rate at 5 of 93%, at 1 of 67%, MRR 0.78
+([experiments](docs/experiments.md)). The questions were written from the indexed text by the same
+process that built the system, so treat these as optimistic until the test set is run.
+
+**Answers:** five smoke questions returned cited answers from the local model (`gpt-oss:20b`), in
+5 to 9 seconds each. That is a spot check: faithfulness, correctness and refusals are not scored.
 
 ## Quickstart
 
@@ -20,12 +26,18 @@ Retrieval quality has not been measured yet; that is M3.
 uv sync --locked
 uv run rebate-rag ingest   # downloads the sources and a small embedding model
 uv run rebate-rag ask "Who can use Energy Savings Assistance?"
+uv run rebate-rag eval --note "what changed"   # scores retrieval; needs no API key
 uv run pytest
 uv run uvicorn app.main:app --reload
 uv run pre-commit install
 ```
 
-Answering needs Claude API credentials: `ant auth login`, or `ANTHROPIC_API_KEY` in `.env`
+Answers come from a free model on your own machine, through [Ollama](https://ollama.com). Before
+asking questions, once: `brew install ollama`, then with the server running (`ollama serve`)
+`ollama pull gpt-oss:20b` (about 14 GB). Keep `ollama serve` running while you use the app.
+
+To use Claude instead, set `llm_provider: claude` in [config/default.yaml](config/default.yaml)
+and sign in with `ant auth login`, or set `ANTHROPIC_API_KEY` in `.env`
 (ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart).
 
 See [the spec](docs/SPEC.md), [the design](docs/DESIGN.md) and [the decision records](docs/adr/).
