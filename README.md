@@ -90,10 +90,14 @@ structure-aware chunking 78%, **keyword plus vector 85%**, both together 74%, ad
 - A cited passage is checked to exist, not to support its sentence, except for reserved or closed
   claims ([decision](docs/adr/0009-status-claims-need-supporting-text.md)).
 - Bay Area ZIP matching is approximate, and most "Open" statuses are inferred from an apply link.
-- PyMuPDF, used to read PDFs, is AGPL licensed.
+- PyMuPDF, used to read PDFs, is AGPL licensed ([third-party licenses](THIRD_PARTY.md)).
 - There is no hosted demo or Dockerfile.
 
 See [the spec](docs/SPEC.md), [the design](docs/DESIGN.md) and [the decision records](docs/adr/).
+
+## License
+
+[MIT](LICENSE). Some dependencies and assets have their own [licenses](THIRD_PARTY.md).
 
 ## Author
 
