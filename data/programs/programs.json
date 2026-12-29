@@ -1,0 +1,435 @@
+{
+  "verified_on": "2026-12-29",
+  "programs": [
+    {
+      "program_id": "pge-esa",
+      "name": "Energy Savings Assistance",
+      "administrator": "PG&E",
+      "summary": "Free home upgrades from PG&E, such as insulation or a new refrigerator or water heater.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": "all",
+      "audience": "homeowner",
+      "incentive_type": "free_install",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "pge-esa-guidelines",
+        "pge-esa-page"
+      ],
+      "income_rule": {
+        "tables": [
+          {
+            "area": null,
+            "limits": {
+              "1": 39900,
+              "2": 54100,
+              "3": 68300,
+              "4": 82500,
+              "5": 96700,
+              "6": 110900,
+              "7": 125100,
+              "8": 139300
+            }
+          }
+        ],
+        "valid_through": "2027-05-31",
+        "source_doc_id": "pge-esa-guidelines"
+      },
+      "requirements": [
+        "Your home must also be at least 5 years old."
+      ],
+      "apply_label": "Apply at PG&E",
+      "apply_url": "https://energyinsight.pge.com/esaApplication?lang=en"
+    },
+    {
+      "program_id": "pge-care",
+      "name": "CARE",
+      "administrator": "PG&E",
+      "summary": "A monthly discount of 20% or more on gas and 35% or more on electricity.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": "all",
+      "audience": "homeowner",
+      "incentive_type": "bill_discount",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "cpuc-care-fera",
+        "pge-care-page"
+      ],
+      "income_rule": {
+        "tables": [
+          {
+            "area": null,
+            "limits": {
+              "1": 43280,
+              "2": 43280,
+              "3": 54640,
+              "4": 66000,
+              "5": 77360,
+              "6": 88720,
+              "7": 100080,
+              "8": 111440
+            }
+          }
+        ],
+        "valid_through": "2027-05-31",
+        "source_doc_id": "cpuc-care-fera"
+      },
+      "requirements": [
+        "The PG&E bill must be in your name, at the home you live in."
+      ],
+      "apply_label": "Apply at PG&E",
+      "apply_url": "https://energyinsight.pge.com/carefera?care_lang=english"
+    },
+    {
+      "program_id": "pge-fera",
+      "name": "FERA",
+      "administrator": "PG&E",
+      "summary": "An 18% monthly discount on electricity for households just over the CARE limit.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": "all",
+      "audience": "homeowner",
+      "incentive_type": "bill_discount",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "cpuc-care-fera",
+        "pge-fera-page"
+      ],
+      "income_rule": {
+        "tables": [
+          {
+            "area": null,
+            "limits": {
+              "1": 54100,
+              "2": 54100,
+              "3": 68300,
+              "4": 82500,
+              "5": 96700,
+              "6": 110900,
+              "7": 125100,
+              "8": 139300
+            }
+          }
+        ],
+        "floor": {
+          "area": null,
+          "limits": {
+            "1": 43280,
+            "2": 43280,
+            "3": 54640,
+            "4": 66000,
+            "5": 77360,
+            "6": 88720,
+            "7": 100080,
+            "8": 111440
+          }
+        },
+        "valid_through": "2027-05-31",
+        "source_doc_id": "cpuc-care-fera"
+      },
+      "apply_label": "Apply at PG&E",
+      "apply_url": "https://energyinsight.pge.com/carefera?care_lang=english"
+    },
+    {
+      "program_id": "bayren-ease-home",
+      "name": "EASE Home",
+      "administrator": "BayREN",
+      "summary": "Weatherization and efficiency upgrades, with BayREN covering 80% of the measure cost.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": [
+        "940",
+        "941",
+        "943",
+        "944",
+        "945",
+        "946",
+        "947",
+        "948",
+        "949",
+        "950",
+        "951",
+        "954",
+        "95620",
+        "95687",
+        "95688"
+      ],
+      "audience": "homeowner",
+      "incentive_type": "rebate",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "bayren-ease-income",
+        "bayren-ease-home"
+      ],
+      "income_rule": {
+        "tables": [
+          {
+            "area": "Alameda and Contra Costa",
+            "limits": {
+              "1": 131325,
+              "2": 150075,
+              "3": 168825,
+              "4": 187575,
+              "5": 202650,
+              "6": 217650,
+              "7": 232650,
+              "8": 247650
+            }
+          },
+          {
+            "area": "Marin, San Francisco and San Mateo",
+            "limits": {
+              "1": 162450,
+              "2": 185700,
+              "3": 208875,
+              "4": 232050,
+              "5": 250650,
+              "6": 269250,
+              "7": 287775,
+              "8": 306375
+            }
+          },
+          {
+            "area": "Napa",
+            "limits": {
+              "1": 134625,
+              "2": 153825,
+              "3": 173025,
+              "4": 192225,
+              "5": 207675,
+              "6": 223050,
+              "7": 238425,
+              "8": 253800
+            }
+          },
+          {
+            "area": "Santa Clara",
+            "limits": {
+              "1": 167550,
+              "2": 191475,
+              "3": 215400,
+              "4": 239325,
+              "5": 258525,
+              "6": 277650,
+              "7": 296775,
+              "8": 315975
+            }
+          },
+          {
+            "area": "Solano",
+            "limits": {
+              "1": 115425,
+              "2": 131925,
+              "3": 148425,
+              "4": 164850,
+              "5": 178050,
+              "6": 191250,
+              "7": 204450,
+              "8": 217650
+            }
+          },
+          {
+            "area": "Sonoma",
+            "limits": {
+              "1": 126975,
+              "2": 145125,
+              "3": 163275,
+              "4": 181350,
+              "5": 195900,
+              "6": 210375,
+              "7": 224925,
+              "8": 239400
+            }
+          }
+        ],
+        "source_doc_id": "bayren-ease-income"
+      },
+      "requirements": [
+        "Your home must be single-family (up to 4 units) and built before 2010.",
+        "You must install at least one weatherization measure."
+      ],
+      "apply_label": "Apply at BayREN",
+      "apply_url": "https://www.bayren.org/ease-home"
+    },
+    {
+      "program_id": "baaqmd-clean-heet",
+      "name": "Clean HEET",
+      "administrator": "Bay Area Air Quality Management District",
+      "summary": "A grant to replace a wood stove or fireplace with an electric heat pump.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": [
+        "940",
+        "941",
+        "943",
+        "944",
+        "945",
+        "946",
+        "947",
+        "948",
+        "949",
+        "950",
+        "951",
+        "954",
+        "95620",
+        "95687",
+        "95688"
+      ],
+      "audience": "homeowner",
+      "incentive_type": "rebate",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "baaqmd-clean-heet"
+      ],
+      "deadline": "2027-03-10",
+      "requirements": [
+        "You must own the home and have a working indoor wood-burning device.",
+        "Get approval before any work starts."
+      ],
+      "apply_label": "Apply to the Air District",
+      "apply_url": "https://baaqmdcleanheet.powerappsportals.com/",
+      "notice_url": "https://www.baaqmd.gov/en/funding-and-incentives/residents/clean-heet-program"
+    },
+    {
+      "program_id": "mce-home-energy-savings",
+      "name": "Home Energy Savings",
+      "administrator": "MCE",
+      "summary": "A free home assessment and free upgrades such as attic insulation and duct sealing.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": [
+        "940",
+        "941",
+        "943",
+        "944",
+        "945",
+        "946",
+        "947",
+        "948",
+        "949",
+        "950",
+        "951",
+        "954",
+        "95620",
+        "95687",
+        "95688"
+      ],
+      "audience": "homeowner",
+      "incentive_type": "free_install",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "mce-home-energy-savings"
+      ],
+      "income_rule": {
+        "tables": [
+          {
+            "area": null,
+            "limits": {
+              "1": 63840,
+              "2": 86560,
+              "3": 109280,
+              "4": 132000,
+              "5": 154720,
+              "6": 177440,
+              "7": 200160,
+              "8": 222880
+            }
+          }
+        ],
+        "source_doc_id": "mce-home-energy-savings"
+      },
+      "location_note": "Only for single-family homes in MCE's service area.",
+      "apply_label": "Send MCE an interest form",
+      "apply_url": "https://mcecleanenergy.org/home-energy-savings/"
+    },
+    {
+      "program_id": "gogreen-home",
+      "name": "GoGreen Home Energy Financing",
+      "administrator": "CA State Treasurer (CAEATFA)",
+      "summary": "Loans for energy upgrades with lower rates and longer payback terms.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": "all",
+      "audience": "homeowner",
+      "incentive_type": "financing",
+      "status": "open",
+      "status_as_of": "2026-12-29",
+      "source_doc_ids": [
+        "gogreen-home"
+      ],
+      "requirements": [
+        "This is a loan that you pay back."
+      ],
+      "apply_label": "See loan options",
+      "apply_url": "https://www.gogreenfinancing.com/energy-efficiency-home-loans-california/finance-options/"
+    },
+    {
+      "program_id": "heehra-single-family",
+      "name": "HEEHRA rebates (single-family)",
+      "administrator": "TECH Clean California",
+      "summary": "Federal rebates of up to $8,000 for a heat pump that heats and cools your home.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": "all",
+      "audience": "homeowner",
+      "incentive_type": "rebate",
+      "status": "fully_reserved",
+      "status_as_of": "2026-02-24",
+      "source_doc_ids": [
+        "techclean-heehra-rebates"
+      ],
+      "income_note": "Limited to households at or below 150% of area median income.",
+      "notice_url": "https://techcleanca.com/heehra/"
+    },
+    {
+      "program_id": "bayren-home-plus",
+      "name": "BayREN Home+",
+      "administrator": "BayREN",
+      "summary": "Rebates for home energy upgrades, now retired.",
+      "utilities": [
+        "PGE"
+      ],
+      "territory": [
+        "940",
+        "941",
+        "943",
+        "944",
+        "945",
+        "946",
+        "947",
+        "948",
+        "949",
+        "950",
+        "951",
+        "954",
+        "95620",
+        "95687",
+        "95688"
+      ],
+      "audience": "homeowner",
+      "incentive_type": "rebate",
+      "status": "closed",
+      "status_as_of": "2024-10-18",
+      "source_doc_ids": [
+        "bayren-home-sunset"
+      ],
+      "income_note": "This program has ended, so no income check applies.",
+      "notice_url": "https://www.bayren.org/news/home-sunset"
+    }
+  ]
+}

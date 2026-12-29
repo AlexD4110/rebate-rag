@@ -1,0 +1,158 @@
+# One row per source document. M2 adds the remaining V1 sources and fetches them.
+- doc_id: pge-esa-guidelines
+  url: https://www.pge.com/assets/pge/docs/save-energy-and-money/energy-savings-programs/esa-large-print-en.pdf.coredownload.pdf
+  local_path: null
+  publisher: PG&E
+  title: Energy Savings Assistance income guidelines
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - pge-esa
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: pge-esa-page
+  url: https://pge.com/esa
+  local_path: null
+  publisher: PG&E
+  title: Energy Savings Assistance Program
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - pge-esa
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: cpuc-care-fera
+  url: https://www.cpuc.ca.gov/industries-and-topics/electrical-energy/electric-costs/care-fera-program
+  local_path: null
+  publisher: CPUC
+  title: CARE and FERA programs
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - pge-care
+  - pge-fera
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: pge-care-page
+  url: https://www.pge.com/en/account/billing-and-assistance/financial-assistance/california-alternate-rates-for-energy-program.html
+  local_path: null
+  publisher: PG&E
+  title: California Alternate Rates for Energy
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - pge-care
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: pge-fera-page
+  url: https://www.pge.com/en/account/billing-and-assistance/financial-assistance/family-electric-rate-assistance-program-fera.html
+  local_path: null
+  publisher: PG&E
+  title: Family Electric Rate Assistance
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - pge-fera
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: bayren-ease-home
+  url: https://www.bayren.org/ease-home
+  local_path: null
+  publisher: BayREN
+  title: EASE Home
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - bayren-ease-home
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: bayren-ease-income
+  url: https://www.bayren.org/ease-home-income-guidelines
+  local_path: null
+  publisher: BayREN
+  title: EASE Home income guidelines
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - bayren-ease-home
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: baaqmd-clean-heet
+  url: https://www.baaqmd.gov/en/funding-and-incentives/residents/clean-heet-program
+  local_path: null
+  publisher: Bay Area Air Quality Management District
+  title: Clean HEET Program
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - baaqmd-clean-heet
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: mce-home-energy-savings
+  url: https://mcecleanenergy.org/home-energy-savings/
+  local_path: null
+  publisher: MCE
+  title: Home Energy Savings
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - mce-home-energy-savings
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: gogreen-home
+  url: https://www.treasurer.ca.gov/caeatfa/cheef/reel/
+  local_path: null
+  publisher: CA State Treasurer (CAEATFA)
+  title: GoGreen Home Energy Financing
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - gogreen-home
+  program_status: open
+  status_as_of: '2026-12-29'
+  phase: v1
+- doc_id: techclean-heehra-rebates
+  url: https://techcleanca.com/heehra/
+  local_path: null
+  publisher: TECH Clean California
+  title: HEEHRA Rebates
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - heehra-single-family
+  program_status: fully_reserved
+  status_as_of: '2026-02-24'
+  phase: v1
+- doc_id: bayren-home-sunset
+  url: https://www.bayren.org/news/home-sunset
+  local_path: null
+  publisher: BayREN
+  title: BayREN Officially Retires the Home+ Program
+  audience: homeowner
+  utility:
+  - PGE
+  program_ids:
+  - bayren-home-plus
+  program_status: closed
+  status_as_of: '2024-10-18'
+  phase: v1

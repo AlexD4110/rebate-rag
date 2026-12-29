@@ -8,7 +8,9 @@ This is not an official PG&E tool.
 
 ## Status
 
-M0 (foundation). There is no program finder or question answering yet.
+M1 (program finder). The page lists programs with their status and date, from
+[data/programs/programs.json](data/programs/programs.json), checked against official pages on
+December 29, 2026. Question answering arrives in M2.
 
 ## Quickstart
 
@@ -16,6 +18,7 @@ M0 (foundation). There is no program finder or question answering yet.
 uv sync --locked
 uv run rebate-rag --help
 uv run pytest
+uv run uvicorn app.main:app --reload
 uv run pre-commit install
 ```
 

@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rebate RAG</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+<div class="page" data-state="0">
+  <main class="split">
+    <section class="panel panel-dark" aria-label="Find programs">
+      <h1 class="product">Rebate RAG</h1>
+      <button type="button" class="cover" data-open="find" aria-label="Find programs"></button>
+      <div class="glow"></div>
+      <svg class="house house-dark" aria-hidden="true" viewBox="0 0 320 560">
+<path d="M84 560V252L320 72V560Z" fill="#1B1B1B"></path>
+<path d="M84 300H320M84 330H320M84 390H320M84 450H320M84 480H320M84 530H320" stroke="#262626" stroke-width="2"></path>
+<path d="M46 258 320 44V84L68 278Z" fill="#4A4A4A"></path>
+<path d="M84 400H320" stroke="#4A4A4A" stroke-width="6"></path>
+<path d="M320 150A42 42 0 0 0 278 192H320Z" fill="#FFB84D"></path>
+<path d="M134 272h88v100h-88zM270 272h50v100h-50z" fill="#FFB84D"></path>
+<path d="M178 272v100M134 316h88M270 316h50M134 466h88M178 424v88" stroke="#1B1B1B" stroke-width="5"></path>
+<path d="M134 424h88v88h-88z" fill="#D98F24"></path>
+<path d="M178 424v88M134 466h88" stroke="#1B1B1B" stroke-width="5"></path>
+<path d="M272 560V424h48v136" fill="#2E2E2E" stroke="#5C5C5C" stroke-width="4"></path>
+<path d="M282 436h38v44h-38z" fill="#FFB84D"></path>
+<rect x="6" y="492" width="62" height="66" rx="6" fill="#262626" stroke="#7A7A7A" stroke-width="3"></rect>
+<circle cx="37" cy="525" r="20" fill="none" stroke="#7A7A7A" stroke-width="3"></circle>
+<path d="M37 509v32M21 525h32" stroke="#7A7A7A" stroke-width="3"></path>
+</svg>
+      <button type="button" class="close" aria-label="Close and go back">&#x2715;</button>
+
+      <div class="view view-start">
+        <h2>Find programs</h2>
+        <p>Enter your ZIP code, household size and income. See what you can get, and why.</p>
+      </div>
+      <div class="view view-narrow"><h2>Find programs</h2></div>
+
+      <form class="view view-form" id="find-form" novalidate>
+        <h2 tabindex="-1">Tell us about your home</h2>
+        <div class="fields">
+          <div>
+            <label for="zip">ZIP code</label>
+            <input id="zip" inputmode="numeric" maxlength="5" autocomplete="postal-code" aria-describedby="zip-error">
+            <p class="field-error" id="zip-error" hidden>Enter a 5-digit ZIP code.</p>
+          </div>
+          <div>
+            <label for="utility">Electric utility</label>
+            <select id="utility"><option value="PGE">PG&amp;E</option><option value="OTHER">Another utility</option></select>
+          </div>
+          <div>
+            <label for="size">People in your household</label>
+            <select id="size"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+          </div>
+          <div>
+            <label for="band">Yearly income before taxes</label>
+            <select id="band"></select>
+          </div>
+        </div>
+        <p class="form-error" role="alert" hidden>Something went wrong on our side. Your answers are still here, so please try again.</p>
+        <button type="submit" class="main-button">Show my programs</button>
+        <p class="sr-only" aria-live="polite" id="status"></p>
+      </form>
+
+      <div class="view view-results">
+        <h2 tabindex="-1">Programs for your home</h2>
+        <p class="summary"><span id="summary"></span> <button type="button" class="link" id="edit">Edit</button></p>
+        <p class="notice" id="notice" hidden></p>
+        <ul class="cards" id="cards"></ul>
+      </div>
+    </section>
+
+    <section class="panel panel-light" aria-label="Ask a question">
+      <button type="button" class="cover" data-open="ask" aria-label="Ask a question"></button>
+      <div class="glow"></div>
+      <svg class="house house-light" aria-hidden="true" viewBox="0 0 320 560">
+<path d="M0 72 236 252V560H0Z" fill="#FFFFFF" fill-opacity=".72"></path>
+<g fill="none" stroke="#1F47C9" stroke-width="2.5" stroke-linejoin="round">
+<path d="M236 262V558H0M0 44 274 258 252 278 0 84M0 400H236"></path>
+<path d="M0 112 18 104 24 128 44 124 48 146 68 142 72 164 92 160 96 182 116 178 120 200 140 196 144 218 164 214 168 236 188 232 194 252 216 254" stroke-width="2"></path>
+<path d="M0 192H42A42 42 0 0 0 0 150M0 272H50V372H0M98 272H186V372H98ZM142 272V372M98 316H186M0 316H50M0 424H48V558"></path>
+<path d="M112 436Q142 418 172 436V540H112ZM112 456H172M126 426V404M158 426V404M126 540V558M158 540V558"></path>
+<rect x="254" y="492" width="62" height="66" rx="6"></rect><circle cx="285" cy="525" r="20"></circle><path d="M285 509V541M269 525H301"></path>
+</g>
+</svg>
+      <button type="button" class="close" aria-label="Close and go back">&#x2715;</button>
+
+      <div class="view view-start">
+        <h2>Ask a question</h2>
+        <p>Get answers from official program documents, with every source shown.</p>
+      </div>
+      <div class="view view-narrow"><h2>Ask a question</h2></div>
+
+      <div class="view view-form">
+        <h2 tabindex="-1">What do you want to know?</h2>
+        <p>Questions and cited answers are not ready yet. They come in the next version.</p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <span>Not an official PG&amp;E tool</span>
+    <span id="refreshed"></span>
+  </footer>
+</div>
+</body>
+</html>

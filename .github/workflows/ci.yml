@@ -16,6 +16,6 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
-      - run: uv run mypy src
+      - run: uv run mypy src app
       - run: uv run pytest --cov=rebate_rag --cov-report=term-missing
-      # Schema checks for programs.json (M1) and sources.yaml (M2) go here.
+      - run: uv run rebate-rag validate

@@ -5,7 +5,7 @@ Energy efficiency program finder: eligibility rules + cited RAG. Full spec: docs
 - uv sync                      # install
 - uv run pytest                # tests
 - uv run ruff check --fix . && uv run ruff format .
-- uv run mypy src
+- uv run mypy src app
 - uv run rebate-rag ingest | ask "..." | eval --split dev
 - uv run uvicorn app.main:app --reload
 

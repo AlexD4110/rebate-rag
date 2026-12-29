@@ -51,6 +51,20 @@ class Models(_Section):
     llm_effort: Literal["low", "medium", "high", "xhigh", "max"]
 
 
+class IncomeBand(_Section):
+    id: str
+    label: str
+    min: int = Field(ge=0)
+    max: int | None
+
+
+class Finder(_Section):
+    income_bands: list[IncomeBand] = Field(min_length=1)
+    pge_zip_prefixes: list[str]
+    other_utility_zips: list[str]
+    sample_questions: list[str]
+
+
 class Settings(BaseSettings):
     """Resolved configuration for one run."""
 
@@ -66,6 +80,7 @@ class Settings(BaseSettings):
     chunking: Chunking
     retrieval: Retrieval
     models: Models
+    finder: Finder
     anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
 
     @classmethod

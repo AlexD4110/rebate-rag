@@ -1,0 +1,302 @@
+{
+  "$defs": {
+    "IncomeRule": {
+      "additionalProperties": false,
+      "properties": {
+        "tables": {
+          "items": {
+            "$ref": "#/$defs/IncomeTable"
+          },
+          "minItems": 1,
+          "title": "Tables",
+          "type": "array"
+        },
+        "floor": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IncomeTable"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "valid_through": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Valid Through"
+        },
+        "source_doc_id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Source Doc Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "tables",
+        "source_doc_id"
+      ],
+      "title": "IncomeRule",
+      "type": "object"
+    },
+    "IncomeTable": {
+      "additionalProperties": false,
+      "description": "Highest yearly income for each household size, for one area.",
+      "properties": {
+        "area": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Area"
+        },
+        "limits": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Limits",
+          "type": "object"
+        }
+      },
+      "required": [
+        "limits"
+      ],
+      "title": "IncomeTable",
+      "type": "object"
+    },
+    "Program": {
+      "additionalProperties": false,
+      "properties": {
+        "program_id": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Program Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "administrator": {
+          "title": "Administrator",
+          "type": "string"
+        },
+        "summary": {
+          "title": "Summary",
+          "type": "string"
+        },
+        "utilities": {
+          "items": {
+            "enum": [
+              "PGE",
+              "OTHER"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Utilities",
+          "type": "array"
+        },
+        "territory": {
+          "anyOf": [
+            {
+              "const": "all",
+              "type": "string"
+            },
+            {
+              "items": {
+                "pattern": "^\\d{3}(\\d{2})?$",
+                "type": "string"
+              },
+              "type": "array"
+            }
+          ],
+          "title": "Territory"
+        },
+        "audience": {
+          "const": "homeowner",
+          "title": "Audience",
+          "type": "string"
+        },
+        "incentive_type": {
+          "enum": [
+            "free_install",
+            "rebate",
+            "financing",
+            "bill_discount"
+          ],
+          "title": "Incentive Type",
+          "type": "string"
+        },
+        "income_rule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IncomeRule"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "income_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Income Note"
+        },
+        "location_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Location Note"
+        },
+        "requirements": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Requirements",
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "waitlist",
+            "fully_reserved",
+            "closed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "status_as_of": {
+          "format": "date",
+          "title": "Status As Of",
+          "type": "string"
+        },
+        "deadline": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Deadline"
+        },
+        "source_doc_ids": {
+          "items": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Source Doc Ids",
+          "type": "array"
+        },
+        "apply_label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Apply Label"
+        },
+        "apply_url": {
+          "anyOf": [
+            {
+              "pattern": "^https://\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Apply Url"
+        },
+        "notice_url": {
+          "anyOf": [
+            {
+              "pattern": "^https://\\S+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notice Url"
+        }
+      },
+      "required": [
+        "program_id",
+        "name",
+        "administrator",
+        "summary",
+        "utilities",
+        "territory",
+        "audience",
+        "incentive_type",
+        "status",
+        "status_as_of",
+        "source_doc_ids"
+      ],
+      "title": "Program",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The shape of `data/programs/programs.json`.",
+  "properties": {
+    "verified_on": {
+      "format": "date",
+      "title": "Verified On",
+      "type": "string"
+    },
+    "programs": {
+      "items": {
+        "$ref": "#/$defs/Program"
+      },
+      "title": "Programs",
+      "type": "array"
+    }
+  },
+  "required": [
+    "verified_on",
+    "programs"
+  ],
+  "title": "ProgramFile",
+  "type": "object"
+}

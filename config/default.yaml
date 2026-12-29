@@ -18,3 +18,20 @@ models:
   reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
   llm: claude-opus-5-6
   llm_effort: low  # this model rejects `temperature`
+
+finder:
+  # Starting point; the income format is still an open question in the spec.
+  income_bands:
+    - {id: up-to-40k, label: "Up to $40,000", min: 0, max: 40000}
+    - {id: 40k-60k, label: "$40,001 to $60,000", min: 40001, max: 60000}
+    - {id: 60k-80k, label: "$60,001 to $80,000", min: 60001, max: 80000}
+    - {id: 80k-100k, label: "$80,001 to $100,000", min: 80001, max: 100000}
+    - {id: over-100k, label: "Over $100,000", min: 100001, max: null}
+  # Only used to pre-fill the utility field; the visitor can change it.
+  # An approximation until a real ZIP-to-utility source is chosen.
+  pge_zip_prefixes: ["940", "941", "943", "944", "945", "946", "947", "948", "949", "950", "951", "954"]
+  # Cities with their own electric utility: Palo Alto, Alameda, Santa Clara.
+  other_utility_zips: ["94301", "94304", "94306", "94501", "94502", "95050", "95051", "95053", "95054"]
+  sample_questions:
+    - Can I still get a HEEHRA rebate for a heat pump?
+    - Who can use Energy Savings Assistance?
