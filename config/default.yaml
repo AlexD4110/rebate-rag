@@ -13,6 +13,7 @@ chunking:
 
 retrieval:
   mode: hybrid    # vector, or hybrid (vector and keyword, fused); picked on dev, see ADR 0008
+  rerank: false   # reorder the candidates with models.reranker
   rrf_k: 60       # rank fusion constant; larger flattens the gap between ranks
   top_k: 5        # chunks given to the answerer
   candidates: 30  # per search method, before fusion and rerank (M4)

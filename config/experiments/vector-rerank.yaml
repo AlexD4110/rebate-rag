@@ -1,0 +1,4 @@
+# Changes one thing from the baseline: a cross-encoder reorders the vector results.
+extends: baseline.yaml
+retrieval:
+  rerank: true

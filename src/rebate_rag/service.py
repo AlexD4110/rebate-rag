@@ -30,6 +30,7 @@ from rebate_rag.models import (
 )
 from rebate_rag.programs.eligibility import eligible_programs
 from rebate_rag.programs.loader import load_programs
+from rebate_rag.retrieve.rerank import CrossEncoderReranker, Reranker
 from rebate_rag.retrieve.retriever import RetrievedChunk, Retriever
 from rebate_rag.router import asks_about_own_eligibility
 
@@ -157,6 +158,12 @@ class Service:
         )
 
     @cached_property
+    def _reranker(self) -> Reranker | None:
+        if not self._settings.retrieval.rerank:
+            return None
+        return CrossEncoderReranker(self._settings.models.reranker)
+
+    @cached_property
     def _answerer(self) -> Answerer:
         settings = self._settings
         llm = self._llm or build_llm(settings)
@@ -205,6 +212,7 @@ class Service:
             options.mode,
             options.candidates,
             options.rrf_k,
+            self._reranker,
         )
         return retriever.retrieve(question, utility)
 

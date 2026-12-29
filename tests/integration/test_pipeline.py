@@ -176,3 +176,18 @@ def test_keyword_search_follows_the_current_version(world: World) -> None:
     assert world.catalog.texts().keys() == before.keys()
     hybrid = Retriever(world.embedder, world.store, world.catalog, top_k=5, mode="hybrid")
     assert hybrid.retrieve(word, "PGE")[0].stage == "hybrid"
+
+
+class LongestFirst:
+    def score(self, question: str, texts: list[str]) -> list[float]:
+        return [float(len(text)) for text in texts]
+
+
+def test_reranker_reorders_a_wider_pool_and_trims_it(world: World) -> None:
+    world.pipeline.run(ROWS)
+    plain = Retriever(world.embedder, world.store, world.catalog, top_k=5).retrieve("x", "PGE")
+    ranked = Retriever(
+        world.embedder, world.store, world.catalog, top_k=1, reranker=LongestFirst()
+    ).retrieve("x", "PGE")
+    assert [c.stage for c in ranked] == ["rerank"]
+    assert ranked[0].score == max(len(f"{c.title}\n{c.text}") for c in plain)

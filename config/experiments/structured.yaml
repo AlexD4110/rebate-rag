@@ -5,4 +5,5 @@ paths:
 chunking:
   strategy: structured
 retrieval:
+  rerank: false
   mode: vector

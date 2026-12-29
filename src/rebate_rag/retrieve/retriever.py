@@ -5,6 +5,7 @@ from rebate_rag.index.embedder import Embedder
 from rebate_rag.index.vectors import VectorStore
 from rebate_rag.models import Record
 from rebate_rag.retrieve.fusion import reciprocal_rank_fusion
+from rebate_rag.retrieve.rerank import Reranker
 
 
 class RetrievedChunk(Record):
@@ -32,16 +33,20 @@ class Retriever:
         mode: str = "vector",
         candidates: int = 30,
         rrf_k: int = 60,
+        reranker: Reranker | None = None,
     ) -> None:
+        self._reranker = reranker
         self._embedder, self._store, self._catalog = embedder, store, catalog
         self._top_k, self._mode = top_k, mode
         self._candidates, self._rrf_k = candidates, rrf_k
 
     def _rank(self, question: str, utilities: list[str]) -> list[tuple[str, float]]:
         hybrid = self._mode == "hybrid"
+        # A reranker needs a wider pool to choose from than the final answer does.
+        keep = self._candidates if self._reranker else self._top_k
         vector = self._store.query(
             self._embedder.embed_query(question),
-            self._candidates if hybrid else self._top_k,
+            self._candidates if hybrid else keep,
             utilities,
             "homeowner",
         )
@@ -49,7 +54,7 @@ class Retriever:
             return vector
         keyword = self._catalog.keyword_search(question, self._candidates, utilities, "homeowner")
         rankings = [[chunk_id for chunk_id, _ in hits] for hits in (vector, keyword)]
-        return reciprocal_rank_fusion(rankings, self._rrf_k)[: self._top_k]
+        return reciprocal_rank_fusion(rankings, self._rrf_k)[:keep]
 
     def retrieve(self, question: str, utility: str) -> list[RetrievedChunk]:
         utilities = ["statewide"] if utility == "OTHER" else [utility, "statewide"]
@@ -76,4 +81,16 @@ class Retriever:
                     stage=self._mode,
                 )
             )
+        if self._reranker and found:
+            return self._rerank(self._reranker, question, found)
         return found
+
+    def _rerank(
+        self, reranker: Reranker, question: str, found: list[RetrievedChunk]
+    ) -> list[RetrievedChunk]:
+        scores = reranker.score(question, [f"{c.title}\n{c.text}" for c in found])
+        ordered = sorted(zip(scores, found, strict=True), key=lambda pair: pair[0], reverse=True)
+        return [
+            chunk.model_copy(update={"score": score, "stage": "rerank"})
+            for score, chunk in ordered[: self._top_k]
+        ]

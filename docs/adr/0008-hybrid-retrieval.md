@@ -9,6 +9,8 @@ Status: provisional, until the sealed test set confirms it
 | Structured chunks, vector | 78% | 89% | 93% | 0.84 |
 | Fixed chunks, hybrid | 85% | 96% | 96% | 0.91 |
 | Structured chunks, hybrid | 74% | 89% | 93% | 0.82 |
+| Fixed chunks, vector, rerank | 81% | 89% | 96% | 0.87 |
+| Fixed chunks, hybrid, rerank | 81% | 89% | 96% | 0.87 |
 
 ## Decision
 Use fixed chunks with vector and keyword search joined by reciprocal rank fusion.
@@ -21,5 +23,10 @@ Use fixed chunks with vector and keyword search joined by reciprocal rank fusion
 - "Can I still get a HEEHRA rebate?" is still missed by every setup. The status notice added in
   code covers it for now.
 
+## Reranker
+`cross-encoder/ms-marco-MiniLM-L-6-v2` improved on plain vector search but did not beat hybrid
+search, and took retrieval from about 10 ms to about 110 ms (p95). It stays off (`rerank: false`).
+Other reranker models were not compared.
+
 ## Not done
-The cross-encoder reranker (needs its model downloaded), and the single run on the test set.
+The single run on the sealed test set.

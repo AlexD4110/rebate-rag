@@ -52,6 +52,7 @@ class Chunking(_Section):
 class Retrieval(_Section):
     mode: Literal["vector", "hybrid"]
     rrf_k: PositiveInt
+    rerank: bool
     top_k: PositiveInt
     candidates: PositiveInt
     fallback_url: str

@@ -1,0 +1,4 @@
+# Changes one thing from the hybrid setup: a cross-encoder reorders the candidates.
+extends: hybrid.yaml
+retrieval:
+  rerank: true

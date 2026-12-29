@@ -3,4 +3,5 @@ extends: ../default.yaml
 chunking:
   strategy: fixed
 retrieval:
+  rerank: false
   mode: hybrid

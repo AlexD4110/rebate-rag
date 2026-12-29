@@ -14,3 +14,6 @@ contains the gold evidence.
 | 2026-12-29 | 6d88b06+changes | baseline (6dff6d0bcbb3) | dev | 27 | 67% | 89% | 93% | 0.78 | 10 | recheck with pinned experiment config |
 | 2026-12-29 | 6d88b06+changes | structured (7b954c29efad) | dev | 27 | 78% | 89% | 93% | 0.84 | 9 | recheck with pinned experiment config |
 | 2026-12-29 | 6d88b06+changes | hybrid (78cf7d1c8462) | dev | 27 | 85% | 96% | 96% | 0.91 | 9 | recheck with pinned experiment config |
+| 2026-12-29 | 61cacde+changes | hybrid-rerank (5293acd837a0) | dev | 27 | 81% | 89% | 96% | 0.87 | 113 | hybrid plus cross-encoder rerank |
+| 2026-12-29 | 61cacde+changes | vector-rerank (26bcf7f51ee6) | dev | 27 | 81% | 89% | 96% | 0.87 | 111 | vector plus cross-encoder rerank |
+| 2026-12-29 | 61cacde+changes | default (b6f90eb3d874) | dev | 27 | 85% | 96% | 96% | 0.91 | 10 | default (hybrid, rerank off) |
