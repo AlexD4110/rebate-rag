@@ -1,0 +1,103 @@
+"""Typed settings: YAML file values, overridden by environment variables and `.env`."""
+
+import hashlib
+from pathlib import Path
+from typing import Any, Literal, Self
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, PositiveInt, SecretStr, model_validator
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
+
+SECRET_FIELDS = {"anthropic_api_key"}
+
+
+class ConfigError(Exception):
+    """The config file is missing, unreadable or holds something it must not."""
+
+
+class _Section(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Paths(_Section):
+    """Data locations, relative to the repository root."""
+
+    programs: Path
+    sources: Path
+    raw_dir: Path
+    index_dir: Path
+
+
+class Chunking(_Section):
+    size_tokens: PositiveInt
+    overlap_tokens: int = Field(ge=0)
+
+    @model_validator(mode="after")
+    def _overlap_below_size(self) -> Self:
+        if self.overlap_tokens >= self.size_tokens:
+            raise ValueError("overlap_tokens must be smaller than size_tokens")
+        return self
+
+
+class Retrieval(_Section):
+    top_k: PositiveInt
+    candidates: PositiveInt
+
+
+class Models(_Section):
+    embedding: str
+    reranker: str
+    llm: str
+    llm_effort: Literal["low", "medium", "high", "xhigh", "max"]
+
+
+class Settings(BaseSettings):
+    """Resolved configuration for one run."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="REBATE_RAG_",
+        env_nested_delimiter="__",
+        env_file=".env",
+        extra="ignore",
+        frozen=True,
+    )
+
+    paths: Paths
+    chunking: Chunking
+    retrieval: Retrieval
+    models: Models
+    anthropic_api_key: SecretStr | None = Field(default=None, validation_alias="ANTHROPIC_API_KEY")
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        # Highest priority first. The YAML values arrive as init settings.
+        return env_settings, dotenv_settings, init_settings
+
+    def config_hash(self) -> str:
+        """Short SHA-256 of every non-secret setting, recorded with each run."""
+        payload = self.model_dump_json(exclude=SECRET_FIELDS)
+        return hashlib.sha256(payload.encode()).hexdigest()[:12]
+
+
+def load_settings(path: Path) -> Settings:
+    """Load settings from a YAML file, then apply environment overrides."""
+    try:
+        data: Any = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise ConfigError(f"cannot read config {path}: {error}") from error
+    if not isinstance(data, dict):
+        raise ConfigError(f"config {path} must be a mapping")
+    if any(str(key).lower() in SECRET_FIELDS for key in data):
+        raise ConfigError(f"{path} holds a secret; set it in the environment or .env")
+    # Settings ignores extras so unrelated .env lines are fine; YAML typos must still fail.
+    unknown = sorted(str(key) for key in set(data) - set(Settings.model_fields))
+    if unknown:
+        raise ConfigError(f"unknown keys in {path}: {', '.join(unknown)}")
+    return Settings(**data)

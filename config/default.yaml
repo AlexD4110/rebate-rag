@@ -1,0 +1,20 @@
+paths:
+  programs: data/programs/programs.json
+  sources: data/sources.yaml
+  raw_dir: data/raw
+  index_dir: data/index
+
+chunking:
+  size_tokens: 500
+  overlap_tokens: 75
+
+retrieval:
+  top_k: 5        # chunks given to the answerer
+  candidates: 30  # per search method, before fusion and rerank (M4)
+
+models:
+  # Embedding and reranker choices are open questions; compare and record in M4.
+  embedding: BAAI/bge-small-en-v1.5
+  reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+  llm: claude-opus-5-6
+  llm_effort: low  # this model rejects `temperature`

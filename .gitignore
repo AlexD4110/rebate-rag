@@ -1,0 +1,13 @@
+.env
+.venv/
+__pycache__/
+*.egg-info/
+dist/
+.coverage
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+data/raw/
+data/index/
+eval/runs/
