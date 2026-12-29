@@ -256,6 +256,7 @@
   program_status: null
   status_as_of: null
   phase: v1
+# Not ingested: the page is built in the browser and has no readable text when fetched.
 - doc_id: pge-guide-techclean
   url: https://guide.pge.com/resources?resource_id=116
   local_path: null
@@ -267,7 +268,7 @@
   program_ids: []
   program_status: null
   status_as_of: null
-  phase: v1
+  phase: later
 - doc_id: bayren-home-plus-measures
   url: https://tl.bayren.org/sites/default/files/documents/2024/BayREN_Home%2B_Measures_2024_08_23.pdf
   local_path: null
