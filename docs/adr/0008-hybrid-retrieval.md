@@ -1,6 +1,6 @@
 # 0008: Hybrid retrieval over fixed chunks, chosen on the dev set
 
-Status: provisional, until the sealed test set confirms it
+Status: accepted, with the test set below the spec target
 
 ## Results on 27 dev questions (December 29, 2026)
 | Setup | Hit@1 | Hit@3 | Hit@5 | MRR |
@@ -28,5 +28,15 @@ Use fixed chunks with vector and keyword search joined by reciprocal rank fusion
 search, and took retrieval from about 10 ms to about 110 ms (p95). It stays off (`rerank: false`).
 Other reranker models were not compared.
 
-## Not done
-The single run on the sealed test set.
+## Test set (run once, December 29, 2026)
+The owner wrote the questions. 9 are answerable and were scored.
+
+| Setup | Hit@1 | Hit@3 | Hit@5 | MRR |
+| --- | --- | --- | --- | --- |
+| Fixed chunks, hybrid | 67% | 78% | 78% | 0.70 |
+
+- Hit@5 is 7 of 9, below the spec's 85% target. One question is 11 points.
+- It is well below the dev set (96%), as expected for questions not written from the indexed text.
+- Missed: t005 (stale_status) and t006 (exact_terms).
+- The setup was not changed in response. Further tuning uses the dev set only; these questions
+  are no longer a fresh check once their misses guide a change.

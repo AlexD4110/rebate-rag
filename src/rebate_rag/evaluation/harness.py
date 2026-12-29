@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 import time
+import unicodedata
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -13,6 +14,20 @@ from rebate_rag.config import Settings
 from rebate_rag.models import Record, Utility
 from rebate_rag.service import Service
 
+# Pages and keyboards differ in which quote and dash they use.
+_PUNCTUATION = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2010": "-",
+        "\u2011": "-",
+        "\u2012": "-",
+        "\u2013": "-",
+        "\u2014": "-",
+    }
+)
 HEADER = (
     "# Experiments\n\n"
     "One row per evaluation run. Retrieval only: a hit is a chunk from a gold document that\n"
@@ -55,13 +70,31 @@ class Report(Record):
 
 
 def normalize(text: str) -> str:
-    """Ignore case, spacing and Markdown emphasis when looking for evidence."""
-    return " ".join(re.sub(r"<[^>]+>|[*_]", "", text).split()).casefold()
+    """Ignore case, spacing, Markdown emphasis and typographic punctuation in evidence."""
+    plain = unicodedata.normalize("NFKC", text).translate(_PUNCTUATION)
+    return " ".join(re.sub(r"<[^>]+>|[*_]", "", plain).split()).casefold()
 
 
 def load_questions(path: Path) -> list[Question]:
     lines = path.read_text(encoding="utf-8").splitlines()
     return [Question.model_validate(json.loads(line)) for line in lines if line.strip()]
+
+
+def _label_problem(question: Question, texts: dict[str, list[str]]) -> str | None:
+    """Why this question could never be scored. Says nothing about the question itself."""
+    evidence = normalize(question.gold_evidence)
+    holders = {
+        doc_id
+        for doc_id, chunks in texts.items()
+        if any(evidence in normalize(text) for text in chunks)
+    }
+    if holders & set(question.gold_doc_ids):
+        return None
+    if unknown := [doc_id for doc_id in question.gold_doc_ids if doc_id not in texts]:
+        return f"{len(unknown)} gold_doc_ids entry is not an indexed doc_id"
+    if holders:
+        return "the evidence phrase is in a different document than gold_doc_ids"
+    return "the evidence phrase is not in any indexed document as written"
 
 
 def evaluate(service: Service, questions: list[Question]) -> Report:
@@ -70,17 +103,9 @@ def evaluate(service: Service, questions: list[Question]) -> Report:
     if not scored:
         raise ValueError("no answerable questions to score")
     texts = service.indexed_texts()
-    missing = [
-        q.id
-        for q in scored
-        if not any(
-            normalize(q.gold_evidence) in normalize(text)
-            for doc_id in q.gold_doc_ids
-            for text in texts.get(doc_id, [])
-        )
-    ]
-    if texts and missing:
-        raise ValueError(f"gold evidence is not in the index for: {', '.join(missing)}")
+    problems = [f"{q.id}: {why}" for q in scored if (why := _label_problem(q, texts))]
+    if texts and problems:
+        raise ValueError("fix these labels, then run again\n  " + "\n  ".join(problems))
 
     service.retrieve(scored[0].question)  # load the model before timing
     results = []

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from rebate_rag.config import load_settings
-from rebate_rag.evaluation.harness import Question, evaluate, load_questions, record
+from rebate_rag.evaluation.harness import Question, evaluate, load_questions, normalize, record
 from rebate_rag.retrieve.retriever import RetrievedChunk
 
 ROOT = Path(__file__).parents[2]
@@ -76,3 +76,7 @@ def test_dev_questions_are_well_formed() -> None:
     questions = load_questions(ROOT / "eval/questions.dev.jsonl")
     assert len({q.id for q in questions}) == len(questions) >= 30
     assert all(bool(q.gold_evidence) == q.answerable == bool(q.gold_doc_ids) for q in questions)
+
+
+def test_evidence_matches_across_typographic_punctuation() -> None:
+    assert normalize("PG\u2019s 30\u201335%\u00a0discount") == normalize("pg's 30-35% discount")

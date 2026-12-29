@@ -17,3 +17,4 @@ contains the gold evidence.
 | 2026-12-29 | 61cacde+changes | hybrid-rerank (5293acd837a0) | dev | 27 | 81% | 89% | 96% | 0.87 | 113 | hybrid plus cross-encoder rerank |
 | 2026-12-29 | 61cacde+changes | vector-rerank (26bcf7f51ee6) | dev | 27 | 81% | 89% | 96% | 0.87 | 111 | vector plus cross-encoder rerank |
 | 2026-12-29 | 61cacde+changes | default (b6f90eb3d874) | dev | 27 | 85% | 96% | 96% | 0.91 | 10 | default (hybrid, rerank off) |
+| 2026-12-29 | 0f85eb5+changes | default (b6f90eb3d874) | test | 9 | 67% | 78% | 78% | 0.70 | 11 | final M4 setup |

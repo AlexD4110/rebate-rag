@@ -8,15 +8,20 @@ This is not an official PG&E tool.
 
 ## Status
 
-M4 in progress (better retrieval). The page lists programs with their status and date, from
+M4 complete (better retrieval). The page lists programs with their status and date, from
 [data/programs/programs.json](data/programs/programs.json), checked against official pages on
 December 29, 2026. Questions are answered from the documents in
 [data/sources.yaml](data/sources.yaml) using fixed-size chunks and vector search, with citations.
 
-**Retrieval** on 27 development questions: hit rate at 1 rose from 67% to 85% and MRR from 0.78
-to 0.91 after adding keyword search ([experiments](docs/experiments.md),
-[decision](docs/adr/0008-hybrid-retrieval.md)). The questions were written from the indexed text,
-which favours keyword search, so treat this as optimistic until the test set is run.
+**Retrieval** ([experiments](docs/experiments.md), [decision](docs/adr/0008-hybrid-retrieval.md)):
+
+| Question set | Hit rate at 1 | Hit rate at 5 | MRR |
+| --- | --- | --- | --- |
+| 27 development questions | 85% | 96% | 0.91 |
+| 9 held-out test questions, run once | 67% | 78% | 0.70 |
+
+The test result is the fairer one, and it is below the 85% target. The development questions were
+written from the indexed text.
 
 **Answers:** five smoke questions returned cited answers from the local model (`gpt-oss:20b`), in
 5 to 9 seconds each. That is a spot check: faithfulness, correctness and refusals are not scored.
