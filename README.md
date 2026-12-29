@@ -23,6 +23,9 @@ December 29, 2026. Questions are answered from the documents in
 The test result is the fairer one, and it is below the 85% target. The development questions were
 written from the indexed text.
 
+A cited chunk is checked to exist, not to support its sentence, except for reserved or closed
+claims ([decision](docs/adr/0009-status-claims-need-supporting-text.md)).
+
 **Answers:** five smoke questions returned cited answers from the local model (`gpt-oss:20b`), in
 5 to 9 seconds each. That is a spot check: faithfulness, correctness and refusals are not scored.
 

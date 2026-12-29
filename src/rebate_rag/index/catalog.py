@@ -152,6 +152,14 @@ class Catalog:
             rows = db.execute(query, (match, audience, *utilities, k))
             return [(row[0], row[1]) for row in rows]
 
+    def document_chunk_ids(self, doc_id: str) -> list[str]:
+        """A document's chunk ids in reading order."""
+        with self._connect() as db:
+            rows = db.execute(
+                "SELECT chunk_id FROM chunks WHERE doc_id = ? ORDER BY rowid", (doc_id,)
+            )
+            return [row[0] for row in rows]
+
     def texts(self) -> dict[str, list[str]]:
         """Current chunk texts by document."""
         found: dict[str, list[str]] = {}

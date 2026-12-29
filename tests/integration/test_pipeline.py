@@ -191,3 +191,24 @@ def test_reranker_reorders_a_wider_pool_and_trims_it(world: World) -> None:
     ).retrieve("x", "PGE")
     assert [c.stage for c in ranked] == ["rerank"]
     assert ranked[0].score == max(len(f"{c.title}\n{c.text}") for c in plain)
+
+
+def test_status_evidence_is_added_when_retrieval_missed_it(world: World) -> None:
+    rows = [
+        row.model_copy(update={"program_status": "closed", "status_as_of": date(2026, 1, 2)})
+        for row in ROWS
+    ]
+    url = "https://example.org/loans"
+    filler = b" plain words" * 60
+    world.fetcher.pages[url] = world.fetcher.pages[url].replace(
+        b"</p>", filler + b"</p><p>This program is closed.</p>"
+    )
+    world.pipeline.run(rows)
+    retriever = Retriever(world.embedder, world.store, world.catalog, top_k=5)
+    doc_id = next(r.doc_id for r in rows if r.url == url)
+    all_chunks = retriever.retrieve("x", "PGE")
+    without = [c for c in all_chunks if c.doc_id == doc_id and "is closed" not in c.text][:1]
+    added = retriever.with_status_evidence(without)
+    assert [c.stage for c in added[len(without) :]] == ["status"]
+    assert "This program is closed." in added[-1].text
+    assert retriever.with_status_evidence(added) == added

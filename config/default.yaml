@@ -3,7 +3,7 @@ paths:
   sources: data/sources.yaml
   raw_dir: data/raw
   index_dir: data/index
-  prompt: prompts/answer_v2.md
+  prompt: prompts/answer_v3.md
   log_file: data/index/rebate-rag.log
 
 chunking:

@@ -5,6 +5,7 @@ import pytest
 from rebate_rag.generate.answerer import Answerer
 from rebate_rag.generate.citations import CitationError, check_citations
 from rebate_rag.generate.llm import ModelAnswer
+from rebate_rag.generate.status import says_unavailable
 from rebate_rag.ingest.manifest import load_manifest
 from rebate_rag.retrieve.retriever import RetrievedChunk
 from rebate_rag.router import asks_about_own_eligibility
@@ -104,3 +105,38 @@ def test_only_single_program_pages_are_labeled_unavailable() -> None:
         "techclean-heehra-north-south-reserved",
         "techclean-heehra-rebates",
     }
+
+
+RESERVED = {"program_status": "fully_reserved", "status_as_of": "2026-02-24"}
+
+
+def test_a_status_claim_must_cite_words_that_state_it() -> None:
+    table = CHUNK.model_copy(update=RESERVED | {"text": "Rebate amounts: $8,000."})
+    statement = table.model_copy(update={"text": "Single-family rebates are **fully reserved**."})
+    output = ModelAnswer(answer="It is fully reserved [1].", citations=[1], answerable=True)
+    _, answer = ask(output, [table, statement])
+    assert [c.n for c in answer.citations] == [2]
+    assert answer.answer.startswith("Doc: funds are fully reserved as of February 24, 2026 [2].")
+    _, supported = ask(output, [statement])
+    assert supported.answer == "It is fully reserved [1]."
+
+
+def test_a_status_claim_with_no_supporting_text_is_not_shown() -> None:
+    table = CHUNK.model_copy(update=RESERVED)
+    output = ModelAnswer(answer="It is fully reserved [1].", citations=[1], answerable=True)
+    _, answer = ask(output, [table])
+    assert not answer.answerable
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Rebates are fully reserved.", True),
+        ("The program is no longer accepting reservations.", True),
+        ("BayREN Officially Retires the Home+ Program", True),
+        ("The application period is currently open.", False),
+        ("Projects may be placed on a waitlist if oversubscribed.", False),
+    ],
+)
+def test_unavailable_wording(text: str, expected: bool) -> None:
+    assert says_unavailable(text) is expected

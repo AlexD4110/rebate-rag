@@ -203,8 +203,12 @@ class Service:
     def retrieve(self, question: str, utility: Utility = "PGE") -> list[RetrievedChunk]:
         if not (self._catalog_path.exists() and self._catalog.last_finished()):
             raise IndexNotBuiltError("run `rebate-rag ingest` first")
+        return self._retriever.retrieve(question, utility)
+
+    @property
+    def _retriever(self) -> Retriever:
         options = self._settings.retrieval
-        retriever = Retriever(
+        return Retriever(
             self._embedder,
             self._store,
             self._catalog,
@@ -214,7 +218,6 @@ class Service:
             options.rrf_k,
             self._reranker,
         )
-        return retriever.retrieve(question, utility)
 
     def indexed_texts(self) -> dict[str, list[str]]:
         """Every current chunk's text by document, to check that gold evidence exists."""
@@ -223,7 +226,9 @@ class Service:
     def ask(self, request: AskRequest) -> Answer:
         if asks_about_own_eligibility(request.question):
             return Answer(answerable=True, answer=USE_THE_FORM, use_form=True)
-        chunks = self.retrieve(request.question, request.utility)
+        chunks = self._retriever.with_status_evidence(
+            self.retrieve(request.question, request.utility)
+        )
         return self._answerer.answer(request.question, chunks)
 
     def utility_for_zip(self, zip_code: str) -> Utility | None:

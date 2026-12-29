@@ -9,6 +9,7 @@ from pydantic import Field
 from rebate_rag.generate.citations import CitationError, check_citations
 from rebate_rag.generate.llm import LLMClient
 from rebate_rag.generate.prompts import user_message
+from rebate_rag.generate.status import says_unavailable
 from rebate_rag.models import Record
 from rebate_rag.retrieve.retriever import RetrievedChunk
 
@@ -69,6 +70,12 @@ class Answerer:
         except CitationError as error:
             log.warning("citation_rejected", extra={"reason": str(error)})
             return unknown
+        # A claim that something is gone must cite words that say so.
+        if says_unavailable(output.answer) and not any(
+            says_unavailable(chunks[n - 1].text) for n in cited
+        ):
+            log.warning("status_claim_unsupported", extra={"cited": cited})
+            return _quoted_status(chunks) or unknown
         return Answer(
             answerable=True,
             answer=output.answer,
@@ -76,6 +83,28 @@ class Answerer:
             official_url=chunks[cited[0] - 1].url,
             notices=_notices([chunks[n - 1] for n in cited]),
         )
+
+
+def _quoted_status(chunks: list[RetrievedChunk]) -> Answer | None:
+    """Code writes the answer from the status, citing a passage that states it."""
+    words = {"fully_reserved": "funds are fully reserved", "closed": "the program is closed"}
+    support: dict[str, tuple[int, RetrievedChunk]] = {}
+    for number, chunk in enumerate(chunks, 1):
+        if chunk.program_status in words and chunk.status_as_of and says_unavailable(chunk.text):
+            support.setdefault(chunk.doc_id, (number, chunk))
+    if not support:
+        return None
+    sentences = [
+        f"{c.title}: {words[c.program_status or '']} as of {_long(c.status_as_of or '')} [{n}]."
+        for n, c in support.values()
+    ]
+    return Answer(
+        answerable=True,
+        answer=" ".join(sentences) + " Read the source for which homes this covers.",
+        citations=[_citation(n, c) for n, c in support.values()],
+        official_url=next(iter(support.values()))[1].url,
+        notices=_notices([c for _, c in support.values()]),
+    )
 
 
 def _notices(chunks: list[RetrievedChunk]) -> list[str]:
