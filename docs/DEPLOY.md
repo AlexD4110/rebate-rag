@@ -16,6 +16,9 @@ Put `GROQ_API_KEY=...` in `.env`, then:
 REBATE_RAG_MODELS__LLM_PROVIDER=groq uv run rebate-rag ask "Who can use Energy Savings Assistance?"
 ```
 
+After the gcloud sign-in, `sh deploy.sh` does the steps below from the project folder. Create the
+secret first, and set `PROJECT` in the script to your own.
+
 ## Once
 ```bash
 gcloud auth login
@@ -43,7 +46,11 @@ Let the service read it:
 gcloud secrets add-iam-policy-binding groq-api-key --role=roles/secretmanager.secretAccessor --member="serviceAccount:$(gcloud projects describe "$(gcloud config get-value project)" --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
 ```
 
-If the deploy fails on build permissions, give that same account `roles/run.builder`.
+Let it build the container (new projects don't allow this by default):
+
+```bash
+gcloud projects add-iam-policy-binding "$(gcloud config get-value project)" --condition=None --role=roles/run.builder --member="serviceAccount:$(gcloud projects describe "$(gcloud config get-value project)" --format='value(projectNumber)')-compute@developer.gserviceaccount.com"
+```
 
 ## Deploy, and redeploy after each ingest
 ```bash
